@@ -130,6 +130,17 @@
         if (error) throw error;
       },
       async logout() { await sb.auth.signOut(); },
+      /* admin: a lista de admins fica na tabela "admins" do banco (supabase.sql) */
+      async isAdmin() {
+        if (!session) return false;
+        const { data, error } = await sb.rpc("eh_admin");
+        return !error && data === true;
+      },
+      async resetPassword(email) {
+        const { data, error } = await sb.rpc("admin_resetar_senha", { p_email: email });
+        if (error) throw new Error(error.message || "erro");
+        return data;
+      },
     };
 
     await ready;

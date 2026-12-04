@@ -214,7 +214,7 @@
     }, () => {});
   }
   // não redesenhar enquanto alguém digita no editor
-  function refreshable() { const h = hash(); return h.name === "passagem" || h.name === "plano"; }
+  function refreshable() { const h = hash(); return h.name === "passagem" || h.name === "plano" || (h.name === "admin" && !view.contains(document.activeElement)); }
 
   /* ---------------- rotas ---------------- */
   let current = null, saveTimer = null, pending = false;
@@ -226,7 +226,7 @@
     if ((m = h.match(/^editar-(.+)-(\d+)$/))) return { name: "editar", id: unhid(m[1]), step: Number(m[2]) };
     if ((m = h.match(/^plano-(.+)$/))) return { name: "plano", id: unhid(m[1]) };
     if (h === "handoff" || h === "passagem") return { name: "passagem" };
-    if (h === "ajuda") return { name: h };
+    if (h === "ajuda" || h === "admin") return { name: h };
     return { name: "escala" };
   }
   async function flushSave() {
@@ -247,7 +247,7 @@
   async function route(soft) {
     if (!soft) await flushSave();
     const h = hash();
-    const tab = h.name === "escala" ? "escala" : h.name === "ajuda" ? "ajuda" : "handoff";
+    const tab = h.name === "escala" ? "escala" : h.name === "ajuda" ? "ajuda" : h.name === "admin" ? "admin" : "handoff";
     document.querySelectorAll("[data-tab]").forEach((a) => a.toggleAttribute("aria-current", false));
     const t = document.querySelector(`[data-tab="${tab}"]`); if (t) t.setAttribute("aria-current", "page");
     const isEscala = h.name === "escala";
@@ -258,6 +258,7 @@
     const y = soft ? window.scrollY : 0;
     if (h.name === "passagem") renderHome();
     else if (h.name === "ajuda") renderHelp();
+    else if (h.name === "admin") renderAdmin();
     else if (h.name === "plano") renderView(h.id);
     else if (h.name === "editar") { if (soft && current && current.id === h.id) return; renderEditor(h.id, h.step); }
     window.scrollTo(0, y);
@@ -648,6 +649,41 @@
         </div></div>`;
   }
 
+  /* ---------------- ADMIN ---------------- */
+  function renderAdmin() {
+    current = null;
+    if (!D.isAdmin()) {
+      view.innerHTML = `<div class="pv-empty">Área só para administradores. ${!D.me().id && D.login ? `<button class="pv-btn pk sm" data-act="login">Entrar</button>` : ""}</div>`;
+      return;
+    }
+    const rg = D.range(), recs = D.recs();
+    const ps = D.people();
+    const fmtP = (p) => p.periods.length ? p.periods.map((x) => x.s === x.e ? fmtShort(x.s) : fmtShort(x.s) + " → " + fmtShort(x.e)).join(", ") : "—";
+    view.innerHTML = `
+      <div class="pv-hero"><div><h1>Admin</h1><p>Você pode arrumar a escala de qualquer pessoa. Na aba <a href="#escala" style="color:var(--pink)">Escala</a>, arraste as barras de quem precisar; aqui ficam os demais ajustes.</p></div></div>
+      <div class="pv-sec"><div class="pv-sec-h"><h2>Período padrão da escala</h2><small>O que todo mundo vê ao abrir a página</small></div>
+        <div class="pv-card"><div class="pv-row" style="align-items:flex-end;gap:12px">
+          <label class="pv-field" style="width:180px"><span>De</span><input class="pv-in" type="date" id="adS" value="${esc(rg.start)}"></label>
+          <label class="pv-field" style="width:180px"><span>Até</span><input class="pv-in" type="date" id="adE" value="${esc(rg.end)}"></label>
+          <button class="pv-btn pk" data-act="adRange">Salvar período</button></div></div></div>
+      <div class="pv-sec"><div class="pv-sec-h"><h2>Pessoas na escala (${ps.length})</h2><button class="pv-btn dk sm" data-act="adAdd">+ Adicionar pessoa sem login</button></div>
+        <div class="pv-card" style="padding:0;overflow-x:auto"><table class="pv-tbl">
+          <thead><tr><th>Pessoa</th><th>Área</th><th>Dias off</th><th>Login</th><th>Handoff</th><th></th></tr></thead>
+          <tbody>${ps.map((p) => { const r = p.own ? recs[p.id] || {} : null; return `<tr>
+            <td><span class="pv-row" style="flex-wrap:nowrap"><span class="pv-av" style="background:${esc(p.color)};width:28px;height:28px;font-size:10px">${esc(initials(p.name))}</span><b>${esc(p.name)}</b></span></td>
+            <td>${esc(p.area || "—")}</td>
+            <td style="white-space:nowrap">${esc(fmtP(p))}</td>
+            <td>${p.own ? esc((r && r.email) || "com login") : `<span class="pv-muted">sem login</span>`}</td>
+            <td>${p.own && r && r.plano ? (r.plano.publicado ? "publicado" : "rascunho") : `<span class="pv-muted">—</span>`}</td>
+            <td style="white-space:nowrap;text-align:right"><button class="pv-btn gh sm" data-act="adEdit" data-id="${esc(p.id)}">Editar</button> <button class="pv-btn tx sm" data-act="adDel" data-id="${esc(p.id)}">Remover</button></td>
+          </tr>`; }).join("")}</tbody></table></div>
+        <p class="pv-muted" style="font-size:12px;margin-top:8px">“Remover” de quem tem login apaga também o handoff da pessoa; a linha original dela (se houver) volta para a lista como “sem login”.</p></div>
+      ${D.resetPassword ? `<div class="pv-sec"><div class="pv-sec-h"><h2>Senha</h2><small>Para quem esqueceu a senha</small></div>
+        <div class="pv-card"><div class="pv-row" style="align-items:flex-end;gap:12px">
+          <label class="pv-field" style="flex:1;min-width:220px"><span>E-mail @digi.ag</span><input class="pv-in" type="text" id="adMail" placeholder="nome@digi.ag"></label>
+          <button class="pv-btn dk" data-act="adReset">Voltar para a senha padrão</button></div></div></div>` : ""}`;
+  }
+
   /* ---------------- modais ---------------- */
   const lastAuthor = () => { try { return localStorage.getItem("digi-recesso-autor") || ""; } catch (e) { return ""; } };
   const setAuthor = (n) => { try { localStorage.setItem("digi-recesso-autor", n); } catch (e) {} };
@@ -687,6 +723,26 @@
     switch (b.dataset.act) {
       case "pick": pickPerson(); break;
       case "login": D.login(); break;
+      case "adRange": {
+        const a = document.getElementById("adS").value, z = document.getElementById("adE").value;
+        if (!a || !z || z < a) { toast("Confira as datas: o fim precisa ser depois do início."); return; }
+        try { await D.saveDefaultRange(a, z); toast("Período padrão salvo para todos."); } catch (e) {}
+        break;
+      }
+      case "adAdd": D.openPerson(null); break;
+      case "adEdit": D.openPerson(b.dataset.id); break;
+      case "adDel": {
+        const p = D.people().find((x) => x.id === b.dataset.id); if (!p) return;
+        if (!(await ask(`Remover ${p.name}?`, p.own ? "A linha e o handoff dessa pessoa serão apagados. Não dá para desfazer." : "A linha será apagada. Não dá para desfazer.", "Remover"))) return;
+        D.deletePerson(p.id); toast(`${p.name} removido(a).`); break;
+      }
+      case "adReset": {
+        const em = document.getElementById("adMail").value.trim().toLowerCase();
+        if (!/@digi\.ag$/.test(em)) { toast("Digite um e-mail @digi.ag."); return; }
+        if (!(await ask("Voltar para a senha padrão?", `A senha de ${em} volta a ser a senha padrão da equipe.`, "Confirmar"))) return;
+        try { const r = await D.resetPassword(em); toast(r || "Pronto."); } catch (e) { toast("Não foi possível: " + (e.message || "erro")); }
+        break;
+      }
       case "gerarMsg": current.mensagemAusencia = autoMessage(f()); scheduleSave(); rerenderStep(); toast("Mensagem gerada — ajuste como quiser."); break;
       case "copiarMsg": copy(current.mensagemAusencia || autoMessage(f()), "Mensagem copiada!"); break;
       case "resumo": copy(resumo(f()), "Resumo copiado — cole no chat do time."); break;

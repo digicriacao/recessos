@@ -9,6 +9,26 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<script>
+/* favicon animado: o rostinho da digi olha para os lados (Chrome, Edge, Firefox; Safari mostra o estático) */
+(function(){
+  try{ if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; }catch(e){}
+  var S = 64, cv = document.createElement("canvas"); cv.width = cv.height = S;
+  var cx = cv.getContext("2d"), bub = new Image(), face = new Image(), n = 0, link = null;
+  bub.src = "assets/fav-bubble.png"; face.src = "assets/fav-face.png";
+  var K = [[0,0],[.15,0],[.25,-1],[.4,-1],[.5,0],[.6,0],[.7,1],[.85,1],[.95,0],[1,0]];
+  function dx(t){ for (var i=0;i<K.length-1;i++){ var a=K[i],b=K[i+1]; if (t>=a[0]&&t<=b[0]){ var u=(t-a[0])/((b[0]-a[0])||1); u=u*u*(3-2*u); return a[1]+(b[1]-a[1])*u; } } return 0; }
+  function tick(){
+    if (!bub.complete || !face.complete || !bub.naturalWidth) return;
+    var t = (n++ % 50) / 50;
+    cx.clearRect(0,0,S,S); cx.drawImage(bub,0,0,S,S);
+    cx.save(); cx.globalCompositeOperation = "source-atop"; cx.drawImage(face, dx(t)*S*0.07, 0, S, S); cx.restore();
+    if (!link){ document.querySelectorAll('link[rel="icon"]').forEach(function(l){ l.remove(); }); link = document.createElement("link"); link.rel = "icon"; link.type = "image/png"; document.head.appendChild(link); }
+    link.href = cv.toDataURL("image/png");
+  }
+  setInterval(tick, 90);
+})();
+</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="digi">
 <meta property="og:locale" content="pt_BR">
@@ -243,6 +263,7 @@ button,input,select{font-family:inherit;color:inherit}
     <a href="#escala" data-tab="escala">Escala</a>
     <a href="#handoff" data-tab="handoff">Handoff</a>
     <a href="#ajuda" data-tab="ajuda">Como funciona</a>
+    <a href="#admin" data-tab="admin" id="tabAdmin" hidden>Admin</a>
   </nav>
   <div id="vEscala">
   <section class="kpis">
@@ -354,7 +375,7 @@ const DOMAIN = /@digi\.ag$/i;
 let me = {id:null, email:null}, isAdmin = false, canSelf = false, auth = null, noConfig = false;
 let legacy = [], recs = {};   // legacy = people/{slug} (linhas ainda sem dono); recs = recessos/{idDaPessoa}
 /* cada pessoa edita só a própria linha; linhas sem dono só podem ser "assumidas" */
-const canEditRow = p => mode === "local" ? true : mode !== "db" ? false : (p.own && p.id === me.id && canSelf);
+const canEditRow = p => mode === "local" ? true : mode !== "db" ? false : (isAdmin || (p.own && p.id === me.id && canSelf));
 const joined = () => !!(me.id && recs[me.id]);
 let drag = null, cw = 46;
 let filterQ = "", filterArea = "";
@@ -454,7 +475,7 @@ function openJoin(after){
     <div class="acts"><button class="mb gh" id="f-cancel">Cancelar</button><button class="mb pk" id="f-ok">Entrar como nova pessoa</button></div>`);
   $("f-cancel").onclick = closeModal;
   const create = data => {
-    data.plano = null; recs[me.id] = data; merge(); render(); closeModal();
+    data.plano = null; data.email = me.email || ""; recs[me.id] = data; merge(); render(); closeModal();
     writeDoc("recessos/"+me.id, data).then(() => { toast("Pronto! Agora esta linha é sua."); if (after) after(); })
       .catch(() => { delete recs[me.id]; merge(); render(); });
   };
@@ -562,10 +583,11 @@ function render(){
   $("hAdd").style.display = canAdd ? "" : "none";
   $("hAdd").textContent = adm ? "+ Adicionar Pessoa" : "+ Entrar na escala";
   $("join").hidden = !(mode === "db" && canSelf && !joined());
-  const wt = whoText(); $("who").innerHTML = wt ? esc(wt) : `Você: <b>${esc(me.email)}</b>${auth ? ` · <a href="#" id="chPw" style="color:var(--pink)">trocar senha</a>` : ""}`;
+  const wt = whoText(); $("who").innerHTML = wt ? esc(wt) : `Você: <b>${esc(me.email)}</b>${isAdmin ? ` · <a href="#admin" style="color:var(--pink);font-weight:700">admin</a>` : ""}${auth ? ` · <a href="#" id="chPw" style="color:var(--pink)">trocar senha</a>` : ""}`;
   const ch = $("chPw"); if (ch) ch.onclick = e => { e.preventDefault(); openChangePw(false); };
   $("hLogin").hidden = !auth; $("hLogin").textContent = me.id ? "Sair" : "Entrar";
   $("loginInline").hidden = !(auth && !me.id);
+  $("tabAdmin").hidden = !(mode === "db" && isAdmin);
   let later = false; try{ later = sessionStorage.getItem("digi-pw-later") === "1"; }catch(e){}
   $("pwWarn").hidden = !(auth && me.id && auth.mustChangePassword() && !later);
   $("newRow").style.display = canAdd ? "" : "none";
@@ -684,7 +706,7 @@ function showModal(html){ md.innerHTML = html; ov.classList.add("on"); }
 function openPerson(id){
   const p = id ? people.find(x => x.id === id) : null;
   if (p && !canEditRow(p)){ toast("Só a própria pessoa edita esta linha."); return; }
-  if (!p && mode === "db"){ openJoin(); return; }
+  if (!p && mode === "db" && !isAdmin){ openJoin(); return; }
   if (!p && mode !== "local" && mode !== "db") { toast(whoText()); return; }
   let color = p ? p.color : PALETTE[people.length % PALETTE.length];
   const areas = [...new Set(people.map(x => x.area).filter(Boolean))];
@@ -698,7 +720,7 @@ function openPerson(id){
     <div class="sws">${PALETTE.map(c => `<button type="button" data-c="${c}" style="background:${c}" class="${c===color?"on":""}" aria-label="cor ${c}"></button>`).join("")}</div>
     <div class="err" id="f-err"></div>
     <div class="acts">
-      ${p ? `<button class="mb dg l" id="f-del">${p.own ? "Sair da escala" : "Remover"}</button>` : ""}
+      ${p ? `<button class="mb dg l" id="f-del">${p.own && p.id === me.id ? "Sair da escala" : "Remover"}</button>` : ""}
       <button class="mb gh" id="f-cancel">Cancelar</button>
       <button class="mb pk" id="f-ok">${p ? "Salvar" : "Adicionar"}</button>
     </div>`);
@@ -719,8 +741,8 @@ function openPerson(id){
   [inp, $("f-area")].forEach(x => x.addEventListener("keydown", e => { if (e.key === "Enter") ok(); }));
   if (p) $("f-del").onclick = () => {
     const b = $("f-del");
-    if (b.dataset.sure){ deletePerson(p.id); closeModal(); toast(p.own ? "Você saiu da escala (seu plano de handoff foi apagado junto)." : `${p.name} removido(a) da escala`); }
-    else { b.dataset.sure = "1"; b.textContent = "Confirmar remoção"; }
+    if (b.dataset.sure){ deletePerson(p.id); closeModal(); toast(p.own && p.id === me.id ? "Você saiu da escala (seu plano de handoff foi apagado junto)." : `${p.name} removido(a) da escala`); }
+    else { b.dataset.sure = "1"; b.textContent = p.own ? "Confirmar (apaga o handoff junto)" : "Confirmar remoção"; }
   };
 }
 
@@ -803,7 +825,10 @@ function setStatus(cls, txt){ const s = $("st"); s.className = "status " + cls; 
 const bridge = window.DIGI = window.DIGI || {};
 Object.assign(bridge, { people: () => sorted(), db: () => db, downloads: () => downloads, mode: () => mode, readOnly: () => readOnly,
   toast, showModal, closeModal, ready: false, hasPlan: bridge.hasPlan || (() => false), rerender: () => render(),
-  me: () => me, canSelf: () => mode === "local" || (mode === "db" && canSelf), isAdmin: () => false, joined, recs: () => recs, user: () => userNs,
+  me: () => me, canSelf: () => mode === "local" || (mode === "db" && canSelf), isAdmin: () => mode === "db" && isAdmin, joined, recs: () => recs, user: () => userNs,
+  openPerson: (id) => openPerson(id), deletePerson: (id) => deletePerson(id), range: () => ({...range}), palette: PALETTE,
+  saveDefaultRange: (s, e) => { if (!isAdmin) return Promise.reject(new Error("admin")); range = {start:s, end:e}; render(); return writeDoc("settings/range", {start:s, end:e}); },
+  resetPassword: (email) => auth && auth.resetPassword ? auth.resetPassword(email) : Promise.reject(new Error("indisponível")),
   login: () => openLogin(),
   whoText, openJoin, writeDoc,
   /* salva campos do SEU documento (recessos/{seuId}); ninguém mais consegue escrever nele */
@@ -901,7 +926,8 @@ render();
     try{ const m = await userNs.me(); me = {id:m.id || null, email:m.email || null}; }catch(e){}
   }
   canSelf = !!me.id && DOMAIN.test(me.email || "");
-  readOnly = !canSelf;
+  if (auth && me.id && canSelf){ try{ isAdmin = await auth.isAdmin(); }catch(e){ isAdmin = false; } }
+  readOnly = !canSelf && !isAdmin;
   mode = "db";
   let gotP = false, gotR = false;
   const timer = setTimeout(() => { if (!(gotP && gotR)) setStatus("err", "Sem resposta do banco — a escala pode estar desatualizada"); }, 10000);
