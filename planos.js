@@ -23,6 +23,32 @@
   const safeUrl = (u) => (/^https:\/\//i.test(String(u || "").trim()) ? String(u).trim() : "");
   const nl2br = (s) => esc(s).replace(/\n/g, "<br>");
   const linkify = (s) => esc(s).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\n/g, "<br>");
+  /* texto rico (negrito, itálico, sublinhado, listas, links): só essas tags passam */
+  const RICH_OK = { B: 1, STRONG: 1, I: 1, EM: 1, U: 1, A: 1, UL: 1, OL: 1, LI: 1, BR: 1, P: 1, DIV: 1 };
+  const DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, SVG: 1, MATH: 1, TEMPLATE: 1, NOSCRIPT: 1 };
+  function sanitizeRich(html) {
+    const doc = new DOMParser().parseFromString("<div>" + String(html || "") + "</div>", "text/html");
+    const root = doc.body.firstChild;
+    (function walk(n) {
+      [...n.childNodes].forEach((c) => {
+        if (c.nodeType === 3) return;
+        if (c.nodeType !== 1 || DROP[c.tagName]) { c.remove(); return; }
+        walk(c);
+        let keep = !!RICH_OK[c.tagName];
+        [...c.attributes].forEach((a) => { if (!(c.tagName === "A" && a.name === "href")) c.removeAttribute(a.name); });
+        if (keep && c.tagName === "A") {
+          const h = safeUrl(c.getAttribute("href"));
+          if (h) { c.setAttribute("href", h); c.setAttribute("target", "_blank"); c.setAttribute("rel", "noopener noreferrer"); } else keep = false;
+        }
+        if (!keep) { while (c.firstChild) n.insertBefore(c.firstChild, c); c.remove(); }
+      });
+    })(root);
+    return root.innerHTML;
+  }
+  const isHtml = (s) => /<\/?(b|strong|i|em|u|a|ul|ol|li|br|p|div)\b/i.test(String(s || ""));
+  const toRich = (s) => (isHtml(s) ? sanitizeRich(s) : linkify(s));          // texto antigo (sem formatação) continua funcionando
+  const richText = (s) => { const d = document.createElement("div"); d.innerHTML = toRich(s); return (d.textContent || "").replace(/\u00a0/g, " ").trim(); };
+  const hasText = (s) => !!richText(s);
   const firstName = (n) => (String(n || "").trim().split(/\s+/)[0] || "Alguém");
   const initials = (n) => { const w = String(n || "").trim().split(/\s+/).filter(Boolean); if (!w.length) return "?"; return (w.length === 1 ? w[0].slice(0, 2) : w[0][0] + w[w.length - 1][0]).toUpperCase(); };
   const toast = (m) => D.toast(m);
@@ -148,7 +174,7 @@
       ["Pelo menos um substituto", (p.substitutos || []).some((s) => s.nome)],
       ["Demandas em andamento listadas", ds.length > 0],
       ["Toda demanda tem responsável", ds.length > 0 && ds.every((d) => d.responsavel || assumidoOf(f.id, d))],
-      ["Toda demanda tem próximo passo", ds.length > 0 && ds.every((d) => d.proximosPassos || d.status === "pausada")],
+      ["Toda demanda tem próximo passo", ds.length > 0 && ds.every((d) => hasText(d.proximosPassos) || d.status === "pausada")],
       ["Contatos-chave listados", (p.contatos || []).some((c) => c.nome)],
       ["Onde estão os arquivos", (p.acessos || []).some((a) => a.titulo)],
       ["Regra de contato em emergência", !!(p.emergencia && p.emergencia.regra && (p.emergencia.regra === "nunca" || p.emergencia.canal))],
@@ -160,7 +186,7 @@
   }
   function hasPassword(p) {
     const re = /(senha|password|passwd|pwd|pin|token)\s*[:=]\s*\S+/i;
-    return (p.acessos || []).some((a) => re.test([a.titulo, a.onde, a.link, a.obs].join(" "))) || (p.demandas || []).some((d) => re.test([d.contexto, d.proximosPassos, d.links].join(" ")));
+    return (p.acessos || []).some((a) => re.test([a.titulo, a.onde, a.link, a.obs].join(" "))) || (p.demandas || []).some((d) => re.test([richText(d.contexto), richText(d.proximosPassos), d.links].join(" ")));
   }
   function periodText(f) { return f.periods.map((x) => x.s === x.e ? fmt(x.s) : `${fmt(x.s)} a ${fmt(x.e)}`).join(" e "); }
   function autoMessage(f) {
@@ -391,7 +417,7 @@
     switch (n) {
       case 1: return !!(f.inicio && (p.cargo || p.recado || p.contato));
       case 2: return (p.substitutos || []).some((s) => s.nome);
-      case 3: return (p.demandas || []).length > 0 && p.demandas.every((d) => d.titulo && (d.responsavel || assumidoOf(f.id, d)) && (d.proximosPassos || d.status === "pausada"));
+      case 3: return (p.demandas || []).length > 0 && p.demandas.every((d) => d.titulo && (d.responsavel || assumidoOf(f.id, d)) && (hasText(d.proximosPassos) || d.status === "pausada"));
       case 4: return (p.rotinas || []).some((r) => r.titulo);
       case 5: return (p.contatos || []).some((c) => c.nome);
       case 6: return (p.acessos || []).some((a) => a.titulo);
@@ -403,6 +429,22 @@
     text: (path, label, val, o = {}) => `<label class="pv-field ${o.full ? "full" : ""}"><span>${label}</span><input class="pv-in" type="${o.type || "text"}" data-bind="${path}" value="${esc(val)}" placeholder="${esc(o.ph || "")}" ${o.list ? `list="${o.list}"` : ""}>${o.help ? `<small>${o.help}</small>` : ""}</label>`,
     area: (path, label, val, o = {}) => `<label class="pv-field ${o.full === false ? "" : "full"}"><span>${label}</span><textarea class="pv-in" data-bind="${path}" placeholder="${esc(o.ph || "")}" rows="${o.rows || 3}">${esc(val)}</textarea>${o.help ? `<small>${o.help}</small>` : ""}</label>`,
     select: (path, label, val, opts) => `<label class="pv-field"><span>${label}</span><select class="pv-in" data-bind="${path}">${opts.map(([v, l]) => `<option value="${v}" ${v === val ? "selected" : ""}>${l}</option>`).join("")}</select></label>`,
+    rich: (path, label, val, o = {}) => `<div class="pv-field full"><span>${label}</span>
+      <div class="pv-rte">
+        <div class="pv-rte-bar" role="toolbar" aria-label="Formatação de ${esc(label)}">
+          <button type="button" data-cmd="bold" title="Negrito (Ctrl+B)"><b>B</b></button>
+          <button type="button" data-cmd="italic" title="Itálico (Ctrl+I)"><i>I</i></button>
+          <button type="button" data-cmd="underline" title="Sublinhado (Ctrl+U)"><u>U</u></button>
+          <span class="sep"></span>
+          <button type="button" data-cmd="insertUnorderedList" title="Lista com marcadores">•&nbsp;Lista</button>
+          <button type="button" data-cmd="insertOrderedList" title="Lista numerada">1.&nbsp;Lista</button>
+          <span class="sep"></span>
+          <button type="button" data-cmd="link" title="Inserir link">🔗&nbsp;Link</button>
+          <button type="button" data-cmd="unlink" title="Tirar link">Tirar link</button>
+          <button type="button" data-cmd="removeFormat" title="Limpar formatação">Limpar</button>
+        </div>
+        <div class="pv-rte-ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(label)}" data-rich="${path}" data-ph="${esc(o.ph || "")}">${toRich(val)}</div>
+      </div>${o.help ? `<small>${o.help}</small>` : ""}</div>`,
     ro: (label, val, o = {}) => `<label class="pv-field ${o.full ? "full" : ""}"><span>${label}</span><input class="pv-in" readonly value="${esc(val)}">${o.help ? `<small>${o.help}</small>` : ""}</label>`,
   };
   /* nomes da escala + substitutos para autocompletar "quem assume" */
@@ -445,9 +487,9 @@
           ${F.select(b + ".prioridade", "Prioridade", d.prioridade, [["alta", "Alta"], ["media", "Média"], ["baixa", "Baixa"]])}
           ${F.text(b + ".prazo", "Prazo", d.prazo, { type: "date" })}
           ${F.text(b + ".responsavel", "Quem assume", d.responsavel, { list: "pv-pessoas", ph: "Nome" })}
-          ${F.area(b + ".contexto", "Contexto", d.contexto, { ph: "Em que pé está, decisões já tomadas, o que o cliente já aprovou…" })}
-          ${F.area(b + ".proximosPassos", "Próximos passos", d.proximosPassos, { ph: "1. Enviar a versão 2 até dia 10\n2. Ajustar conforme feedback" })}
-          ${F.area(b + ".links", "Links e arquivos", d.links, { ph: "Cole links do drive, Figma, Jira… um por linha", rows: 2 })}`, "Liste o que está em andamento. Demandas que podem esperar também valem: marque “Pausada até eu voltar”.") + coverageHint(f);
+          ${F.rich(b + ".contexto", "Contexto", d.contexto, { ph: "Em que pé está, decisões já tomadas, o que o cliente já aprovou…" })}
+          ${F.rich(b + ".proximosPassos", "Próximos passos", d.proximosPassos, { ph: "O que precisa ser feito, e até quando. Ex.: enviar a versão 2 até dia 10; ajustar conforme o feedback." })}
+          ${F.area(b + ".links", "Links e arquivos", d.links, { ph: "Cole links da demanda no Azure e Sharepoint", rows: 2, help: "Um link por linha." })}`, "Liste o que está em andamento. Demandas que podem esperar também valem: marque “Pausada até eu voltar”.") + coverageHint(f);
       case 4: return peopleList(p) + listSection(p, "rotinas", "Rotina", (r, b) => `
           ${F.text(b + ".titulo", "Rotina", r.titulo, { ph: "Enviar relatório de entregas" })}
           ${F.select(b + ".frequencia", "Frequência", r.frequencia, [["diária", "Diária"], ["semanal", "Semanal"], ["quinzenal", "Quinzenal"], ["mensal", "Mensal"], ["pontual", "Pontual (data específica)"]])}
@@ -596,8 +638,8 @@
       <div class="pv-row pv-spread"><div class="pv-row"><span class="pv-tag ${esc(d.prioridade || "media")}">${pr}</span><span class="pv-tag">${esc(d.status)}</span></div>
         ${d.prazo ? `<b style="font-size:12px" class="${atrasada ? "pv-accent" : ""}">${atrasada ? "Venceu " : "Prazo "}${fmtShort(d.prazo)}</b>` : ""}</div>
       <div><h3>${esc(d.titulo)}</h3>${d.cliente ? `<span class="pv-sub">${esc(d.cliente)}</span>` : ""}</div>
-      ${d.contexto ? `<p><b>Contexto</b><br>${linkify(d.contexto)}</p>` : ""}
-      ${d.proximosPassos ? `<p><b>Próximos passos</b><br>${linkify(d.proximosPassos)}</p>` : ""}
+      ${hasText(d.contexto) ? `<div class="pv-rich"><b>Contexto</b>${toRich(d.contexto)}</div>` : ""}
+      ${hasText(d.proximosPassos) ? `<div class="pv-rich"><b>Próximos passos</b>${toRich(d.proximosPassos)}</div>` : ""}
       ${urls.length ? `<div class="pv-row">${urls.map((u, i) => `<a class="pv-btn gh sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Link ${i + 1} ↗</a>`).join("")}</div>` : ""}
       <div class="pv-dem-f">
         ${as ? `<span class="pv-assumido">Assumida por ${esc(as.nome)}</span>` : d.responsavel ? `<span style="font-size:12px">Responsável: <b>${esc(d.responsavel)}</b></span>` : `<span class="pv-accent" style="font-size:12px"><b>Sem responsável</b></span>`}
@@ -676,9 +718,10 @@
       </section>
       <div class="pv-sec"><div class="pv-sec-h"><h2>Meus dias off</h2><a class="pv-btn tx sm" href="#escala">Ver na escala →</a></div>
         <div class="pv-card">
+          <p class="pv-note" style="margin:0"><b>Marque o período em que você estará de recesso:</b> o primeiro e o último dia em que estará fora. Não é o seu último dia de trabalho, nem o dia em que você volta.<br>Ex.: trabalha até 26/12 e volta em 02/01 → começo <b>27/12</b>, fim <b>01/01</b>.</p>
           ${p.periods.length ? p.periods.map((x, i) => `<div class="pv-row" style="align-items:flex-end;gap:12px;flex-wrap:wrap">
-            <label class="pv-field" style="width:170px"><span>De</span><input class="pv-in" type="date" data-per="${i}" data-k="s" value="${esc(x.s)}"></label>
-            <label class="pv-field" style="width:170px"><span>Até</span><input class="pv-in" type="date" data-per="${i}" data-k="e" value="${esc(x.e)}"></label>
+            <label class="pv-field" style="width:190px"><span>Começo do recesso</span><input class="pv-in" type="date" data-per="${i}" data-k="s" value="${esc(x.s)}"><small>1º dia fora</small></label>
+            <label class="pv-field" style="width:190px"><span>Fim do recesso</span><input class="pv-in" type="date" data-per="${i}" data-k="e" value="${esc(x.e)}"><small>último dia fora</small></label>
             <button class="pv-btn tx sm" data-act="meDelPer" data-i="${i}">Remover</button></div>`).join("") : `<p class="pv-muted" style="margin:0">Nenhum dia marcado ainda.</p>`}
           <div class="pv-row" style="margin-top:6px"><button class="pv-btn dk sm" data-act="meAddPer">+ Adicionar período</button><span class="pv-muted" style="font-size:11.5px">Cada mudança é salva na hora, para todos.</span></div>
         </div></div>
@@ -747,6 +790,7 @@
   view.addEventListener("input", (ev) => {
     const el = ev.target;
     if (el.matches(".pv-search")) { homeQuery = el.value; clearTimeout(el._t); el._t = setTimeout(() => { renderHome(); const s = view.querySelector(".pv-search"); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }, 250); return; }
+    if (el.dataset && el.dataset.rich != null) { if (!current) return; setPath(current, el.dataset.rich, sanitizeRich(el.innerHTML)); scheduleSave(); refreshScore(); return; }
     if (!current || !el.dataset.bind) return;
     setPath(current, el.dataset.bind, el.value);
     scheduleSave(); refreshScore();
@@ -764,9 +808,48 @@
     if (el.dataset.check && current) { current.checklist = current.checklist || {}; current.checklist[el.dataset.check] = el.checked; scheduleSave(); rerenderStep(); return; }
     if (el.dataset.bind && current && (/\.(nome|responsavel)$/.test(el.dataset.bind) || el.dataset.bind === "emergencia.regra")) rerenderStep();
   });
+  /* barra do editor: não tira o cursor do texto ao clicar */
+  let savedRange = null;
+  view.addEventListener("mousedown", (ev) => {
+    const cb = ev.target.closest("[data-cmd]"); if (!cb) return;
+    ev.preventDefault();
+    const sel = window.getSelection(); savedRange = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+  });
+  view.addEventListener("focusout", (ev) => {
+    const ed = ev.target.closest && ev.target.closest("[data-rich]");
+    if (ed && !richText(ed.innerHTML) && !/<(ul|ol)/i.test(ed.innerHTML)) { ed.innerHTML = ""; if (current) { setPath(current, ed.dataset.rich, ""); scheduleSave(); } }
+  });
+  function richCommand(btn) {
+    const ed = btn.closest(".pv-rte").querySelector("[data-rich]");
+    const cmd = btn.dataset.cmd;
+    const restore = () => { ed.focus(); if (savedRange) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(savedRange); } };
+    const done = () => ed.dispatchEvent(new Event("input", { bubbles: true }));
+    if (cmd !== "link") { restore(); document.execCommand(cmd, false, null); done(); return; }
+    const selText = savedRange ? savedRange.toString() : "";
+    D.showModal(`<h3>Inserir link</h3><p class="s">Cole o endereço (Azure, Sharepoint, Figma…).</p>
+      <label for="pv-lu">Endereço</label><input type="text" id="pv-lu" placeholder="https://…">
+      ${selText ? "" : `<label for="pv-lt">Texto do link</label><input type="text" id="pv-lt" placeholder="Ex.: tarefa no Azure">`}
+      <div class="err" id="f-err"></div>
+      <div class="acts"><button class="mb gh" id="f-cancel">Cancelar</button><button class="mb pk" id="f-ok">Inserir</button></div>`);
+    const go = () => {
+      let u = document.getElementById("pv-lu").value.trim();
+      if (u && !/^[a-z]+:\/\//i.test(u)) u = "https://" + u;
+      if (!safeUrl(u)) { document.getElementById("f-err").textContent = "Use um endereço que comece com https://"; return; }
+      const tEl = document.getElementById("pv-lt"), t = tEl ? (tEl.value.trim() || u) : "";
+      D.closeModal(); restore();
+      if (selText) document.execCommand("createLink", false, u);
+      else document.execCommand("insertHTML", false, `<a href="${esc(u)}">${esc(t)}</a>&nbsp;`);
+      done();
+    };
+    document.getElementById("f-ok").onclick = go;
+    document.getElementById("f-cancel").onclick = () => { D.closeModal(); restore(); };
+    document.getElementById("pv-lu").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+    setTimeout(() => document.getElementById("pv-lu").focus(), 30);
+  }
   view.addEventListener("click", async (ev) => {
     const b = ev.target.closest("button");
     if (!b) return;
+    if (b.dataset.cmd) { richCommand(b); return; }
     if (b.dataset.filter) { homeFilter = b.dataset.filter; renderHome(); return; }
     if (b.dataset.step) { await flushSave(); location.hash = "editar-" + hid(current.id) + "-" + b.dataset.step; return; }
     if (b.dataset.add) { const k = b.dataset.add; current[k] = current[k] || []; current[k].push(blank[k]()); scheduleSave(); rerenderStep(); const items = view.querySelectorAll("#pvBody .pv-item"); const last = items[items.length - 1]; if (last) { last.scrollIntoView({ behavior: "smooth", block: "center" }); const i = last.querySelector("input,textarea"); if (i) i.focus({ preventScroll: true }); } return; }

@@ -799,9 +799,10 @@ function openPeriod(pid, idx){
     <h3>${esc(p.name)} - off</h3>
     <p class="s">${p.area ? esc(p.area) + " · " : ""}${toN(per.e)-toN(per.s)+1} dia(s) marcados.</p>
     <div class="two">
-      <div><label for="f-s">De</label><input type="date" id="f-s" value="${per.s}" ${dis}></div>
-      <div><label for="f-e">Até</label><input type="date" id="f-e" value="${per.e}" ${dis}></div>
+      <div><label for="f-s">Começo do recesso</label><input type="date" id="f-s" value="${per.s}" ${dis}></div>
+      <div><label for="f-e">Fim do recesso</label><input type="date" id="f-e" value="${per.e}" ${dis}></div>
     </div>
+    ${ro ? "" : `<p class="s" style="margin:10px 0 0">Primeiro e último dia <b>fora</b> (não o último dia de trabalho, nem o dia da volta).</p>`}
     <div class="err" id="f-err"></div>
     <div class="acts">
       ${ro ? "" : `<button class="mb dg l" id="f-del">Apagar período</button>`}
