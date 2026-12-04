@@ -214,7 +214,7 @@
     }, () => {});
   }
   // não redesenhar enquanto alguém digita no editor
-  function refreshable() { const h = hash(); return h.name === "passagem" || h.name === "plano" || (h.name === "admin" && !view.contains(document.activeElement)); }
+  function refreshable() { const h = hash(); return h.name === "passagem" || h.name === "plano" || ((h.name === "admin" || h.name === "meu") && !view.contains(document.activeElement)); }
 
   /* ---------------- rotas ---------------- */
   let current = null, saveTimer = null, pending = false;
@@ -226,7 +226,7 @@
     if ((m = h.match(/^editar-(.+)-(\d+)$/))) return { name: "editar", id: unhid(m[1]), step: Number(m[2]) };
     if ((m = h.match(/^plano-(.+)$/))) return { name: "plano", id: unhid(m[1]) };
     if (h === "handoff" || h === "passagem") return { name: "passagem" };
-    if (h === "ajuda" || h === "admin") return { name: h };
+    if (h === "ajuda" || h === "admin" || h === "meu") return { name: h };
     return { name: "escala" };
   }
   async function flushSave() {
@@ -247,7 +247,7 @@
   async function route(soft) {
     if (!soft) await flushSave();
     const h = hash();
-    const tab = h.name === "escala" ? "escala" : h.name === "ajuda" ? "ajuda" : h.name === "admin" ? "admin" : "handoff";
+    const tab = h.name === "escala" ? "escala" : h.name === "ajuda" ? "ajuda" : h.name === "admin" ? "admin" : h.name === "meu" ? "meu" : "handoff";
     document.querySelectorAll("[data-tab]").forEach((a) => a.toggleAttribute("aria-current", false));
     const t = document.querySelector(`[data-tab="${tab}"]`); if (t) t.setAttribute("aria-current", "page");
     const isEscala = h.name === "escala";
@@ -259,6 +259,7 @@
     if (h.name === "passagem") renderHome();
     else if (h.name === "ajuda") renderHelp();
     else if (h.name === "admin") renderAdmin();
+    else if (h.name === "meu") renderMine();
     else if (h.name === "plano") renderView(h.id);
     else if (h.name === "editar") { if (soft && current && current.id === h.id) return; renderEditor(h.id, h.step); }
     window.scrollTo(0, y);
@@ -649,6 +650,52 @@
         </div></div>`;
   }
 
+  /* ---------------- MINHA ÁREA ---------------- */
+  function renderMine() {
+    current = null;
+    const me = D.me();
+    const box = (t, d, btn) => `<div class="pv-hero"><div><h1>${t}</h1><p>${d}</p></div><div class="pv-row">${btn || ""}</div></div>`;
+    if (!me.id) { view.innerHTML = box("Minha área", "Entre com seu e-mail @digi.ag para marcar seus dias off e preencher seu handoff.", D.login ? `<button class="pv-btn pk" data-act="login">Entrar</button>` : ""); return; }
+    if (!D.canSelf()) { view.innerHTML = box("Minha área", esc(D.whoText())); return; }
+    if (!D.joined()) { view.innerHTML = box("Minha área", "Você ainda não está na escala. Escolha seu nome para começar.", `<button class="pv-btn pk" data-act="meJoin">Sou eu na escala</button>`); return; }
+    const p = D.people().find((x) => x.id === me.id); if (!p) { view.innerHTML = box("Minha área", "Carregando…"); return; }
+    const f = ficha(me.id), st = statusOf(f), r = readiness(f);
+    const volta = (f.plano && f.plano.retorno) || nextBusinessDay(f.fim);
+    const days = p.periods.reduce((n, x) => n + Math.round((parseDate(x.e) - parseDate(x.s)) / 864e5) + 1, 0);
+    view.innerHTML = `
+      <div class="pv-hero">
+        <span class="pv-av lg" style="background:${esc(p.color)}">${esc(initials(p.name))}</span>
+        <div><h1>Olá, ${esc(firstName(p.name))}</h1><p>${esc([p.area, me.email].filter(Boolean).join(" · "))}</p></div>
+        <div class="pv-row"><button class="pv-btn gh" data-act="meEdit">Nome, área e cor</button>${D.hasAuth() ? `<button class="pv-btn gh" data-act="mePw">Trocar senha</button>` : ""}</div>
+      </div>
+      <section class="kpis">
+        ${kpi("cal", false, "Meus dias off", days, p.periods.length ? esc(periodText(f)) : "nenhum dia marcado")}
+        ${kpi("out", true, "Volta em", f.fim ? fmtShort(volta) : "—", f.fim ? "data de retorno" : "marque seus dias")}
+        ${kpi("doc", false, "Meu handoff", st.id === "semplano" ? "—" : (f.plano.publicado ? "Publicado" : "Rascunho"), st.id === "semplano" ? "ainda não começou" : "")}
+        ${kpi("check", true, "Prontidão", r.pct + "%", "do handoff")}
+      </section>
+      <div class="pv-sec"><div class="pv-sec-h"><h2>Meus dias off</h2><a class="pv-btn tx sm" href="#escala">Ver na escala →</a></div>
+        <div class="pv-card">
+          ${p.periods.length ? p.periods.map((x, i) => `<div class="pv-row" style="align-items:flex-end;gap:12px;flex-wrap:wrap">
+            <label class="pv-field" style="width:170px"><span>De</span><input class="pv-in" type="date" data-per="${i}" data-k="s" value="${esc(x.s)}"></label>
+            <label class="pv-field" style="width:170px"><span>Até</span><input class="pv-in" type="date" data-per="${i}" data-k="e" value="${esc(x.e)}"></label>
+            <button class="pv-btn tx sm" data-act="meDelPer" data-i="${i}">Remover</button></div>`).join("") : `<p class="pv-muted" style="margin:0">Nenhum dia marcado ainda.</p>`}
+          <div class="pv-row" style="margin-top:6px"><button class="pv-btn dk sm" data-act="meAddPer">+ Adicionar período</button><span class="pv-muted" style="font-size:11.5px">Cada mudança é salva na hora, para todos.</span></div>
+        </div></div>
+      <div class="pv-sec"><div class="pv-sec-h"><h2>Meu handoff</h2><small>O que fica com quem enquanto você estiver fora</small></div>
+        <div class="pv-card">
+          <div class="pv-row pv-spread"><span class="pv-tag ${st.id}">${st.id === "semplano" ? "Ainda não começou" : st.label}</span><b>${r.pct}%</b></div>
+          <div class="pv-meter"><i style="width:${r.pct}%"></i></div>
+          <ul class="pv-todo" style="columns:2;column-gap:24px">${r.items.map(([t, ok]) => `<li class="${ok ? "done" : ""}">${t}</li>`).join("")}</ul>
+          <div class="pv-row"><a class="pv-btn pk" href="#editar-${hid(me.id)}-1">${f.plano ? "Editar meu handoff" : "Criar meu handoff"}</a>${f.plano ? `<a class="pv-btn gh" href="#plano-${hid(me.id)}">Ver como o time vê</a>` : ""}</div>
+        </div></div>`;
+  }
+  function savePeriods(list) {
+    const p = D.people().find((x) => x.id === D.me().id); if (!p) return;
+    const clean = list.filter((x) => x.s && x.e).map((x) => (x.e < x.s ? { s: x.e, e: x.s } : x));
+    D.savePerson(Object.assign({}, p, { periods: D.mergePeriods(clean) }));
+  }
+
   /* ---------------- ADMIN ---------------- */
   function renderAdmin() {
     current = null;
@@ -707,6 +754,13 @@
   });
   view.addEventListener("change", async (ev) => {
     const el = ev.target;
+    if (el.dataset.per != null) {
+      const p = D.people().find((x) => x.id === D.me().id); if (!p) return;
+      const list = p.periods.map((x) => ({ ...x }));
+      const i = Number(el.dataset.per); if (!list[i] || !el.value) return;
+      list[i][el.dataset.k] = el.value;
+      savePeriods(list); el.blur(); setTimeout(renderMine, 50); return;
+    }
     if (el.dataset.check && current) { current.checklist = current.checklist || {}; current.checklist[el.dataset.check] = el.checked; scheduleSave(); rerenderStep(); return; }
     if (el.dataset.bind && current && (/\.(nome|responsavel)$/.test(el.dataset.bind) || el.dataset.bind === "emergencia.regra")) rerenderStep();
   });
@@ -730,6 +784,19 @@
         break;
       }
       case "adAdd": D.openPerson(null); break;
+      case "meJoin": D.openJoin(() => renderMine()); break;
+      case "meEdit": D.openPerson(D.me().id); break;
+      case "mePw": D.changePassword(); break;
+      case "meAddPer": {
+        const p = D.people().find((x) => x.id === D.me().id); if (!p) return;
+        const base = p.periods.length ? parseDate(p.periods[p.periods.length - 1].e) : parseDate(D.range().start);
+        const s0 = new Date(base); if (p.periods.length) s0.setDate(s0.getDate() + 2);
+        savePeriods(p.periods.concat([{ s: toISO(s0), e: toISO(s0) }])); setTimeout(renderMine, 50); break;
+      }
+      case "meDelPer": {
+        const p = D.people().find((x) => x.id === D.me().id); if (!p) return;
+        savePeriods(p.periods.filter((_, i) => i !== Number(b.dataset.i))); setTimeout(renderMine, 50); break;
+      }
       case "adEdit": D.openPerson(b.dataset.id); break;
       case "adDel": {
         const p = D.people().find((x) => x.id === b.dataset.id); if (!p) return;

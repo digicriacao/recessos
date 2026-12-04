@@ -135,6 +135,12 @@ button,input,select{font-family:inherit;color:inherit}
 
 /* ---------- BOARD ---------- */
 .scroller{overflow-x:auto;position:relative}
+.sctop{overflow-x:auto;overflow-y:hidden;height:14px;border-bottom:1px solid var(--line)}
+.sctop>div{height:1px}
+.sctop.off{display:none}
+.scroller::-webkit-scrollbar,.sctop::-webkit-scrollbar{height:10px}
+.scroller::-webkit-scrollbar-thumb,.sctop::-webkit-scrollbar-thumb{background:#D5D8E0;border-radius:999px}
+.scroller::-webkit-scrollbar-track,.sctop::-webkit-scrollbar-track{background:#F7F8FA}
 .board{display:grid;position:relative;user-select:none;-webkit-user-select:none;min-width:100%}
 .h{position:sticky;z-index:5;background:#fff}
 .mo{grid-row:1;top:0;height:30px;font-size:11.5px;font-weight:700;color:var(--ink-2);display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line);border-left:1px solid var(--line);background:#F9FAFB}
@@ -161,7 +167,8 @@ button,input,select{font-family:inherit;color:inherit}
 .nm{grid-column:1;position:sticky;left:0;z-index:4;background:#fff;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px;padding:0 8px 0 16px;height:var(--rh)}
 .nm .av{width:32px;height:32px;border-radius:50%;flex:none;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;letter-spacing:.02em}
 .nm .tx{flex:1;min-width:0}
-.nm .tx b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm .tx b{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;min-width:0}
+.nm .tx b .nx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .nm .tx small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm .kb{border:0;background:none;width:26px;height:30px;border-radius:7px;cursor:pointer;color:var(--muted);font-size:16px;line-height:1}
 .nm .kb:hover{background:var(--bg);color:var(--ink)}
@@ -173,7 +180,7 @@ button,input,select{font-family:inherit;color:inherit}
 .cell.lk{cursor:default}.cell.lk:hover{background:inherit}.cell.lk.we:hover{background:var(--weekend)}.cell.lk.eve:hover{background:var(--eve)}.cell.lk.hol:hover{background:var(--hol)}
 .bar.lk{cursor:pointer}.bar.lk .hd{display:none}
 .nm.mine{background:var(--pink-tint)}
-.nm .me{font-size:9px;font-weight:700;background:var(--pink);color:#fff;border-radius:999px;padding:1px 6px;margin-left:5px;vertical-align:2px}
+.nm .me{flex:none;font-size:9px;font-weight:700;letter-spacing:.02em;background:var(--pink);color:#fff;border-radius:999px;padding:2px 7px;line-height:1.2}
 .who{font-size:11.5px;color:var(--ink-3)}.who b{color:var(--ink)}
 .join{background:var(--ink-2);color:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12.5px;margin-bottom:12px}
 .join b{color:#fff}.join .sp{flex:1}
@@ -252,6 +259,7 @@ button,input,select{font-family:inherit;color:inherit}
     </div>
     <div class="acts">
       <button class="hbtn pk" id="hAdd">+ Adicionar Pessoa</button>
+      <button class="hbtn pk" id="hMine" hidden>Minha área</button>
       <button class="hbtn dk" id="hLogin" hidden>Entrar</button>
       <button class="hbtn dk" id="hPrint">PDF / Imprimir</button>
     </div>
@@ -291,6 +299,16 @@ button,input,select{font-family:inherit;color:inherit}
     <div class="tools">
       <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="q" placeholder="Buscar pessoa..."></label>
       <select class="sel" id="area"><option value="">Todas as áreas</option></select>
+      <select class="sel" id="sort" title="Ordenar pessoas">
+        <option value="">Ordem da equipe</option>
+        <option value="az">Nome A → Z</option>
+        <option value="za">Nome Z → A</option>
+        <option value="first">Quem sai primeiro</option>
+        <option value="last">Quem sai por último</option>
+        <option value="back">Quem volta primeiro</option>
+        <option value="most">Mais dias off</option>
+        <option value="area">Área</option>
+      </select>
       <span class="sp"></span>
       <div class="grp"><button id="zo" title="Diminuir">−</button><button id="zi" title="Aumentar">+</button></div>
       <div class="rng">
@@ -306,6 +324,7 @@ button,input,select{font-family:inherit;color:inherit}
         <option value="amp">Ampliado (14/12 – 10/01)</option>
       </select>
     </div>
+    <div class="sctop" id="sctop" aria-hidden="true"><div id="sctopIn"></div></div>
     <div class="scroller" id="sc"><div class="board" id="bd"></div></div>
     <div class="legend">
       <span><i style="border:1.5px solid var(--pink);background:var(--hol)"></i>Feriado Nacional (25/12 e 01/01)</span>
@@ -378,7 +397,8 @@ let legacy = [], recs = {};   // legacy = people/{slug} (linhas ainda sem dono);
 const canEditRow = p => mode === "local" ? true : mode !== "db" ? false : (isAdmin || (p.own && p.id === me.id && canSelf));
 const joined = () => !!(me.id && recs[me.id]);
 let drag = null, cw = 46;
-let filterQ = "", filterArea = "";
+let filterQ = "", filterArea = "", sortMode = "";
+try{ sortMode = localStorage.getItem("digi-recesso-sort") || ""; }catch(e){}
 const LS = "digi-recesso-v2", BK = "digi-recesso-backup";
 
 function cleanPerson(id, d){
@@ -507,9 +527,25 @@ function mergePeriods(list){
 function overlapCount(a, b){ return people.filter(p => p.periods.some(x => toN(x.s) <= b && toN(x.e) >= a)).length; }
 
 /* ---------- render ---------- */
+const firstDay = p => p.periods.length ? Math.min(...p.periods.map(x => toN(x.s))) : Infinity;
+const lastDay = p => p.periods.length ? Math.max(...p.periods.map(x => toN(x.e))) : Infinity;
+const byName = (a,b) => a.name.localeCompare(b.name, "pt-BR", {sensitivity:"base"});
+function ordered(){
+  const L = sorted();
+  switch (sortMode){
+    case "az": return L.sort(byName);
+    case "za": return L.sort((a,b) => byName(b,a));
+    case "first": return L.sort((a,b) => firstDay(a) - firstDay(b) || byName(a,b));
+    case "last": return L.sort((a,b) => (firstDay(b) === Infinity ? -Infinity : firstDay(b)) - (firstDay(a) === Infinity ? -Infinity : firstDay(a)) || byName(a,b));
+    case "back": return L.sort((a,b) => lastDay(a) - lastDay(b) || byName(a,b));
+    case "most": return L.sort((a,b) => daysOf(b) - daysOf(a) || byName(a,b));
+    case "area": return L.sort((a,b) => (a.area || "~").localeCompare(b.area || "~", "pt-BR") || byName(a,b));
+    default: return L;
+  }
+}
 function visible(){
   const q = filterQ.trim().toLowerCase();
-  return sorted().filter(p => (!q || p.name.toLowerCase().includes(q) || p.area.toLowerCase().includes(q)) && (!filterArea || p.area === filterArea));
+  return ordered().filter(p => (!q || p.name.toLowerCase().includes(q) || p.area.toLowerCase().includes(q)) && (!filterArea || p.area === filterArea));
 }
 function render(){
   if (drag) return;
@@ -558,7 +594,7 @@ function render(){
   for (const p of list){
     const dd = daysOf(p), sub = (p.area ? esc(p.area) + " · " : "") + dd + (dd===1?" dia off":" dias off");
     const ed = canEditRow(p), mine = p.own && p.id === me.id, lk = ed ? "" : " lk";
-    P.push(`<div class="nm${mine?" mine":""}" style="grid-row:${r}"><span class="av" style="background:${p.color}">${esc(initials(p.name))}</span><span class="tx"><b>${esc(p.name)}${mine?'<span class="me">você</span>':""}</b><small>${sub}</small></span><button class="kb pl${(window.DIGI&&DIGI.hasPlan(p.id))?" has":""}" data-plan="${esc(p.id)}" title="Plano de handoff de ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></button>${ed?`<button class="kb" data-edit="${esc(p.id)}" title="Editar ${esc(p.name)}">⋮</button>`:""}</div>`);
+    P.push(`<div class="nm${mine?" mine":""}" style="grid-row:${r}"><span class="av" style="background:${p.color}">${esc(initials(p.name))}</span><span class="tx"><b><span class="nx">${esc(p.name)}</span>${mine?'<span class="me">você</span>':""}</b><small>${sub}</small></span><button class="kb pl${(window.DIGI&&DIGI.hasPlan(p.id))?" has":""}" data-plan="${esc(p.id)}" title="Plano de handoff de ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></button>${ed?`<button class="kb" data-edit="${esc(p.id)}" title="Editar ${esc(p.name)}">⋮</button>`:""}</div>`);
     for (let k=0; k<n; k++) P.push(`<div class="cell ${dayKind(s+k)}${lk}" style="grid-row:${r};grid-column:${k+2}" data-p="${esc(p.id)}" data-k="${k}"></div>`);
     P.push(`<div class="fillc" style="grid-row:${r};grid-column:${n+2}"></div>`);
     p.periods.forEach((x, idx) => {
@@ -588,11 +624,20 @@ function render(){
   $("hLogin").hidden = !auth; $("hLogin").textContent = me.id ? "Sair" : "Entrar";
   $("loginInline").hidden = !(auth && !me.id);
   $("tabAdmin").hidden = !(mode === "db" && isAdmin);
+  $("hMine").hidden = !(mode === "db" && me.id);
   let later = false; try{ later = sessionStorage.getItem("digi-pw-later") === "1"; }catch(e){}
   $("pwWarn").hidden = !(auth && me.id && auth.mustChangePassword() && !later);
   $("newRow").style.display = canAdd ? "" : "none";
   $("newRow").textContent = adm ? "+ Nova linha na equipe" : "+ Entrar na escala";
+  syncTopBar();
   document.dispatchEvent(new Event("digi:people"));
+}
+/* barra de rolagem horizontal também acima da tabela, sincronizada com a de baixo */
+function syncTopBar(){
+  const sc = $("sc"), top = $("sctop");
+  $("sctopIn").style.width = sc.scrollWidth + "px";
+  top.classList.toggle("off", sc.scrollWidth <= sc.clientWidth + 1);
+  if (top.scrollLeft !== sc.scrollLeft) top.scrollLeft = sc.scrollLeft;
 }
 function renderKpis(s, e, counts, max){
   const marked = people.filter(p => p.periods.length).length;
@@ -779,6 +824,11 @@ function openPeriod(pid, idx){
 $("hAdd").onclick = () => openPerson(null);
 $("newRow").onclick = () => openPerson(null);
 $("zi").onclick = () => { cw = Math.min(80, cw + 6); render(); };
+$("sort").value = sortMode;
+$("sort").addEventListener("change", e => { sortMode = e.target.value; try{ localStorage.setItem("digi-recesso-sort", sortMode); }catch(err){} render(); });
+$("sctop").addEventListener("scroll", () => { const sc = $("sc"); if (sc.scrollLeft !== $("sctop").scrollLeft) sc.scrollLeft = $("sctop").scrollLeft; });
+$("sc").addEventListener("scroll", () => { const t = $("sctop"); if (t.scrollLeft !== $("sc").scrollLeft) t.scrollLeft = $("sc").scrollLeft; });
+window.addEventListener("resize", () => syncTopBar());
 $("zo").onclick = () => { cw = Math.max(26, cw - 6); render(); };
 $("q").addEventListener("input", e => { filterQ = e.target.value; render(); });
 $("area").addEventListener("change", e => { filterArea = e.target.value; render(); });
@@ -809,7 +859,7 @@ $("hPrint").onclick = async () => {
   if (downloads){
     const css = document.querySelector("style").textContent;
     const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Escala de Recessos · digi</title><style>${css}
-      .scroller{max-height:none;overflow:visible}.h,.nm,.corner,.ctl{position:static!important}.top .acts,.hint,.tools,.nbtn,.plus,.kb,.join{display:none!important}</style></head>
+      .scroller{max-height:none;overflow:visible}.h,.nm,.corner,.ctl{position:static!important}.top .acts,.hint,.tools,.nbtn,.plus,.kb,.join,.sctop,.tabs{display:none!important}</style></head>
       <body>${document.querySelector("header").outerHTML}<main class="container">${document.querySelector(".kpis").outerHTML}<section class="panel"><div class="scroller">${bd.outerHTML}</div>${document.querySelector(".legend").outerHTML}</section>
       <div class="foot">Gerado em ${esc(new Date().toLocaleString("pt-BR"))} · Abra este arquivo no navegador e use Imprimir → Salvar como PDF</div></main>
       <script>window.addEventListener("load",function(){setTimeout(function(){window.print()},400)})<\/script></body></html>`;
@@ -827,6 +877,7 @@ Object.assign(bridge, { people: () => sorted(), db: () => db, downloads: () => d
   toast, showModal, closeModal, ready: false, hasPlan: bridge.hasPlan || (() => false), rerender: () => render(),
   me: () => me, canSelf: () => mode === "local" || (mode === "db" && canSelf), isAdmin: () => mode === "db" && isAdmin, joined, recs: () => recs, user: () => userNs,
   openPerson: (id) => openPerson(id), deletePerson: (id) => deletePerson(id), range: () => ({...range}), palette: PALETTE,
+  savePerson: (p) => savePerson(p), mergePeriods: (l) => mergePeriods(l), changePassword: () => openChangePw(), logout: () => auth && auth.logout(), hasAuth: () => !!auth,
   saveDefaultRange: (s, e) => { if (!isAdmin) return Promise.reject(new Error("admin")); range = {start:s, end:e}; render(); return writeDoc("settings/range", {start:s, end:e}); },
   resetPassword: (email) => auth && auth.resetPassword ? auth.resetPassword(email) : Promise.reject(new Error("indisponível")),
   login: () => openLogin(),
@@ -892,6 +943,7 @@ function openChangePw(){
   setTimeout(() => $("f-p1").focus(), 30);
 }
 $("hLogin").onclick = openLogin;
+$("hMine").onclick = () => { location.hash = "meu"; };
 $("pwNow").onclick = () => openChangePw();
 $("pwLater").onclick = () => { try{ sessionStorage.setItem("digi-pw-later", "1"); }catch(e){} $("pwWarn").hidden = true; };
 $("loginInline").onclick = openLogin;
