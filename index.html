@@ -785,7 +785,7 @@ function paintSel(){
   bd.querySelectorAll(".cell").forEach(x => { if (x.dataset.p === drag.pid){ const k = +x.dataset.k; if (k>=a && k<=b) x.classList.add("sel"); } });
 }
 bd.addEventListener("click", ev => {
-  const pl = ev.target.closest("[data-plan]"); if (pl){ location.hash = "plano-" + pl.dataset.plan.replace(/[^A-Za-z0-9]/g, c => "-" + c.charCodeAt(0).toString(16) + "-"); return; }
+  const pl = ev.target.closest("[data-plan]"); if (pl){ location.hash = bridge.profileHash ? bridge.profileHash(pl.dataset.plan) : "plano-" + pl.dataset.plan; return; }
   const ed = ev.target.closest("[data-edit]"); if (ed){ openPerson(ed.dataset.edit); return; }
   if (ev.target.closest("[data-add]")) openPerson(null);
 });
@@ -852,7 +852,7 @@ function openPeriod(pid, idx){
   else { const n = todayN - z; cls = " past"; cd = `Recesso encerrado há ${dd(n)}`; }
   function backDay(n){ do { n++; } while (dayKind(n) === "we" || dayKind(n) === "hol"); return n; }   // próximo dia útil
   const hasPlan = !!(bridge.hasPlan && bridge.hasPlan(p.id));
-  const planHash = "plano-" + String(p.id).replace(/[^A-Za-z0-9]/g, c => "-" + c.charCodeAt(0).toString(16) + "-");
+  const planHash = bridge.profileHash ? bridge.profileHash(p.id) : "plano-" + p.id;
   showModal(`
     <h3>${esc(p.name)} - off</h3>
     <p class="s">${p.area ? esc(p.area) + " · " : ""}${toN(per.e)-toN(per.s)+1} dia(s) marcados · volta em ${br(backDay(z))}</p>

@@ -52,8 +52,24 @@
   const firstName = (n) => (String(n || "").trim().split(/\s+/)[0] || "Alguém");
   const initials = (n) => { const w = String(n || "").trim().split(/\s+/).filter(Boolean); if (!w.length) return "?"; return (w.length === 1 ? w[0].slice(0, 2) : w[0][0] + w[w.length - 1][0]).toUpperCase(); };
   const toast = (m) => D.toast(m);
-  const hid = (id) => String(id).replace(/[^A-Za-z0-9]/g, (c) => "-" + c.charCodeAt(0).toString(16) + "-");
-  const unhid = (h) => String(h).replace(/-([0-9a-f]{1,4})-/g, (_, x) => String.fromCharCode(parseInt(x, 16)));
+  /* links com o nome da pessoa: #tiago-perrart (repetidos ganham -2, -3…) */
+  const RESERVED = { escala: 1, handoff: 1, passagem: 1, ajuda: 1, admin: 1, meu: 1 };
+  const slugName = (n) => String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "pessoa";
+  function slugMap() {
+    const byId = {}, used = {};
+    D.people().slice().sort((a, b) => (a.order - b.order) || String(a.id).localeCompare(String(b.id))).forEach((p) => {
+      let base = slugName(p.name); if (RESERVED[base] || /^(editar|plano)-/.test(base) || /^(editar|plano)$/.test(base)) base = "pessoa-" + base;
+      let s = base, n = 2; while (used[s]) s = base + "-" + n++;
+      used[s] = p.id; byId[p.id] = s;
+    });
+    return { byId, bySlug: used };
+  }
+  const legacyId = (id) => String(id).replace(/[^A-Za-z0-9]/g, (c) => "-" + c.charCodeAt(0).toString(16) + "-");
+  const hid = (id) => slugMap().byId[id] || legacyId(id);
+  function unhid(h) {
+    const m = slugMap(); if (m.bySlug[h]) return m.bySlug[h];
+    return String(h).replace(/-([0-9a-f]{1,4})-/g, (_, x) => String.fromCharCode(parseInt(x, 16)));   // links antigos
+  }
   const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   function parseDate(s) { if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
   function toISO(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
@@ -253,7 +269,8 @@
     if ((m = h.match(/^plano-(.+)$/))) return { name: "plano", id: unhid(m[1]) };
     if (h === "handoff" || h === "passagem") return { name: "passagem" };
     if (h === "ajuda" || h === "admin" || h === "meu") return { name: h };
-    return { name: "escala" };
+    if (!h || h === "escala") return { name: "escala" };
+    return { name: "plano", id: unhid(decodeURIComponent(h)) };          // #nome-sobrenome = perfil
   }
   async function flushSave() {
     if (!pending || !current) return;
@@ -343,7 +360,7 @@
     const subs = p ? (p.substitutos || []).filter((s) => s.nome).map((s) => s.nome) : [];
     const volta = (p && p.retorno) || nextBusinessDay(f.fim);
     const sem = p ? (p.demandas || []).filter((d) => d.titulo && !d.responsavel && !assumidoOf(f.id, d)).length : 0;
-    const href = !p && canEditPlan(f.id) ? "#editar-" + hid(f.id) + "-1" : "#plano-" + hid(f.id);
+    const href = !p && canEditPlan(f.id) ? "#editar-" + hid(f.id) + "-1" : "#" + hid(f.id);
     const mine = !local() && f.id === D.me().id;
     return `<a class="pv-card" href="${esc(href)}">
       <div class="pv-row pv-spread"><span class="pv-row" style="gap:10px;flex-wrap:nowrap;min-width:0"><span class="pv-av" style="background:${esc(f.cor)}">${esc(initials(f.nome))}</span><span style="min-width:0"><h3>${esc(f.nome)}${mine ? ' <span class="pv-tag agora" style="vertical-align:2px">você</span>' : ""}</h3><span class="pv-sub">${esc([f.area, p && p.cargo].filter(Boolean).join(" · ") || "—")}</span></span></span><span class="pv-tag ${st.id}">${st.label}</span></div>
@@ -385,7 +402,7 @@
     { n: 8, t: "Checklist e publicar", d: "Últimos cuidados antes de sair. Publique para o time ver." },
   ];
   function renderEditor(id, step) {
-    if (!canEditPlan(id)) { toast(local() || D.canSelf() ? "Só a própria pessoa edita este plano." : D.whoText()); location.replace("#plano-" + hid(id)); return; }
+    if (!canEditPlan(id)) { toast(local() || D.canSelf() ? "Só a própria pessoa edita este plano." : D.whoText()); location.replace("#" + hid(id)); return; }
     const f0 = ficha(id);
     if (!f0.pessoa && !f0.plano) { view.innerHTML = `<div class="pv-empty">Pessoa não encontrada na escala. <a href="#handoff">Voltar</a></div>`; return; }
     const p = current && current.id === id ? current : (planOf(id) ? JSON.parse(JSON.stringify(planOf(id))) : newPlan(id));
@@ -396,7 +413,7 @@
       <div class="pv-hero">
         <span class="pv-av lg" style="background:${esc(f.cor)}">${esc(initials(f.nome))}</span>
         <div><h1>${esc(firstName(f.nome))}, vamos deixar tudo <span class="pv-accent">pronto</span></h1><p>${esc(f.area || "")}${f.inicio ? (f.area ? " · " : "") + "off " + esc(periodText(f)) : ""}</p></div>
-        <div class="pv-row"><span class="pv-muted" style="font-size:11.5px" id="pvSave" aria-live="polite">${planOf(id) ? "salvo ✓" : "o plano é salvo assim que você preencher algo"}</span>${planOf(id) ? `<a class="pv-btn gh" href="#plano-${hid(id)}">Ver plano</a>` : ""}</div>
+        <div class="pv-row"><span class="pv-muted" style="font-size:11.5px" id="pvSave" aria-live="polite">${planOf(id) ? "salvo ✓" : "o plano é salvo assim que você preencher algo"}</span>${planOf(id) ? `<a class="pv-btn gh" href="#${hid(id)}">Ver plano</a>` : ""}</div>
       </div>
       <div class="pv-editor">
         <nav class="pv-steps" aria-label="Etapas">
@@ -536,7 +553,7 @@
               <h3>${p.publicado ? "Plano publicado ✓" : "Pronto para publicar?"}</h3>
               <p class="pv-sub">${p.publicado ? "Seu plano aparece no quadro de Handoff e na sua linha da escala." : "Enquanto for rascunho, o time vê o plano marcado como rascunho."}</p>
               <div class="pv-row">${p.publicado
-                ? `<a class="pv-btn pk" href="#plano-${hid(f.id)}">Ver como o time vê</a><button class="pv-btn gh" data-act="unpublish">Voltar a rascunho</button>`
+                ? `<a class="pv-btn pk" href="#${hid(f.id)}">Ver como o time vê</a><button class="pv-btn gh" data-act="unpublish">Voltar a rascunho</button>`
                 : `<button class="pv-btn pk" data-act="publish">Publicar plano</button>`}</div>
             </div>
             <div class="pv-row"><button class="pv-btn tx sm" data-act="export">Copiar JSON do plano</button><button class="pv-btn tx sm" data-act="delete">Excluir plano</button></div>
@@ -565,7 +582,8 @@
 
   /* ---------------- VISUALIZAÇÃO ---------------- */
   /* perfil compartilhável: link direto para a página da pessoa */
-  const profileUrl = (id) => location.origin + location.pathname + "#plano-" + hid(id);
+  const profileUrl = (id) => location.origin + location.pathname + "#" + hid(id);
+  D.profileHash = (id) => hid(id);
   async function shareProfile(id) {
     const f = ficha(id), url = profileUrl(id);
     const text = `${f.nome} · recesso ${f.periods.length ? periodText(f) : "(sem dias marcados)"} · handoff na Escala de Recessos da Digi`;
@@ -750,7 +768,7 @@
           <div class="pv-row pv-spread"><span class="pv-tag ${st.id}">${st.id === "semplano" ? "Ainda não começou" : st.label}</span><b>${r.pct}%</b></div>
           <div class="pv-meter"><i style="width:${r.pct}%"></i></div>
           <ul class="pv-todo" style="columns:2;column-gap:24px">${r.items.map(([t, ok]) => `<li class="${ok ? "done" : ""}">${t}</li>`).join("")}</ul>
-          <div class="pv-row"><a class="pv-btn pk" href="#editar-${hid(me.id)}-1">${f.plano ? "Editar meu handoff" : "Criar meu handoff"}</a>${f.plano ? `<a class="pv-btn gh" href="#plano-${hid(me.id)}">Ver como o time vê</a>` : ""}</div>
+          <div class="pv-row"><a class="pv-btn pk" href="#editar-${hid(me.id)}-1">${f.plano ? "Editar meu handoff" : "Criar meu handoff"}</a>${f.plano ? `<a class="pv-btn gh" href="#${hid(me.id)}">Ver como o time vê</a>` : ""}</div>
         </div></div>`;
   }
   /* editor de período de recesso (Minha área e etapa 1 do handoff) */
