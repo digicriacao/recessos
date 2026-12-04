@@ -374,7 +374,7 @@
 
   /* ---------------- EDITOR ---------------- */
   const STEPS = [
-    { n: 1, t: "Você e o período", d: "Seus dias off vêm da escala. Aqui entram cargo, contato, retorno e o recado para o time." },
+    { n: 1, t: "Você e o período", d: "Marque o período do seu recesso e conte para o time seu cargo, contato, retorno e um recado." },
     { n: 2, t: "Cobertura", d: "Quem responde por você — e por quais assuntos. Combine antes com cada pessoa." },
     { n: 3, t: "Demandas em andamento", d: "Tudo o que não pode parar. Para cada item: contexto, próximo passo e quem assume." },
     { n: 4, t: "Rotinas", d: "Tarefas recorrentes que alguém precisa fazer enquanto você está fora." },
@@ -468,7 +468,7 @@
       case 1: return `<div class="pv-fields">
           ${F.ro("Nome (da escala)", f.nome)}
           ${F.ro("Área (da escala)", f.area || "—")}
-          <div class="pv-field full"><span>Dias off (da escala)</span>${f.periods.length ? `<div class="pv-periods">${f.periods.map((x) => `<b style="background:${esc(f.cor)}">${x.s === x.e ? fmt(x.s) : fmt(x.s) + " a " + fmt(x.e)}</b>`).join("")}</div>` : `<div class="pv-alert">Você ainda não marcou dias na escala.</div>`}<small>Para mudar, ajuste as barras na sua linha da <a href="#escala" style="color:var(--pink)">Escala</a> (nome, área e cor ficam no ⋮). O plano acompanha sozinho.</small></div>
+          <div class="pv-field full"><span>Período do recesso</span>${f.pessoa ? periodsEditor(f.pessoa) : ""}<small>Também dá para ajustar arrastando as barras na sua linha da <a href="#escala" style="color:var(--pink)">Escala</a> (nome, área e cor ficam no ⋮).</small></div>
           ${F.text("cargo", "Cargo", p.cargo, { ph: "Designer sênior" })}
           ${F.text("contato", "Seu e-mail ou chat", p.contato, { ph: "nome@digi.com.br" })}
           ${F.text("retorno", "Volta em", p.retorno, { type: "date", help: f.fim ? `Se deixar vazio, consideramos ${fmt(nextBusinessDay(f.fim))} (próximo dia útil).` : "Se deixar vazio, calculamos o próximo dia útil." })}
@@ -718,12 +718,7 @@
       </section>
       <div class="pv-sec"><div class="pv-sec-h"><h2>Meus dias off</h2><a class="pv-btn tx sm" href="#escala">Ver na escala →</a></div>
         <div class="pv-card">
-          <p class="pv-note" style="margin:0"><b>Marque o período em que você estará de recesso:</b> o primeiro e o último dia em que estará fora. Não é o seu último dia de trabalho, nem o dia em que você volta.<br>Ex.: trabalha até 26/12 e volta em 02/01 → começo <b>27/12</b>, fim <b>01/01</b>.</p>
-          ${p.periods.length ? p.periods.map((x, i) => `<div class="pv-row" style="align-items:flex-end;gap:12px;flex-wrap:wrap">
-            <label class="pv-field" style="width:190px"><span>Começo do recesso</span><input class="pv-in" type="date" data-per="${i}" data-k="s" value="${esc(x.s)}"><small>1º dia fora</small></label>
-            <label class="pv-field" style="width:190px"><span>Fim do recesso</span><input class="pv-in" type="date" data-per="${i}" data-k="e" value="${esc(x.e)}"><small>último dia fora</small></label>
-            <button class="pv-btn tx sm" data-act="meDelPer" data-i="${i}">Remover</button></div>`).join("") : `<p class="pv-muted" style="margin:0">Nenhum dia marcado ainda.</p>`}
-          <div class="pv-row" style="margin-top:6px"><button class="pv-btn dk sm" data-act="meAddPer">+ Adicionar período</button><span class="pv-muted" style="font-size:11.5px">Cada mudança é salva na hora, para todos.</span></div>
+          ${periodsEditor(p)}
         </div></div>
       <div class="pv-sec"><div class="pv-sec-h"><h2>Meu handoff</h2><small>O que fica com quem enquanto você estiver fora</small></div>
         <div class="pv-card">
@@ -733,8 +728,21 @@
           <div class="pv-row"><a class="pv-btn pk" href="#editar-${hid(me.id)}-1">${f.plano ? "Editar meu handoff" : "Criar meu handoff"}</a>${f.plano ? `<a class="pv-btn gh" href="#plano-${hid(me.id)}">Ver como o time vê</a>` : ""}</div>
         </div></div>`;
   }
+  /* editor de período de recesso (Minha área e etapa 1 do handoff) */
+  function periodsEditor(p) {
+    return `<p class="pv-note" style="margin:0 0 10px"><b>Marque o período em que você estará de recesso:</b> o primeiro e o último dia em que estará fora. Não é o seu último dia de trabalho, nem o dia em que você volta.<br>Ex.: trabalha até 26/12 e volta em 02/01 → começo <b>27/12</b>, fim <b>01/01</b>.</p>
+      ${p.periods.length ? p.periods.map((x, i) => `<div class="pv-row" style="align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+        <label class="pv-field" style="width:190px"><span>Começo do recesso</span><input class="pv-in" type="date" data-per="${i}" data-k="s" value="${esc(x.s)}"><small>1º dia fora</small></label>
+        <label class="pv-field" style="width:190px"><span>Fim do recesso</span><input class="pv-in" type="date" data-per="${i}" data-k="e" value="${esc(x.e)}"><small>último dia fora</small></label>
+        <button class="pv-btn tx sm" data-act="meDelPer" data-i="${i}">Remover</button></div>`).join("") : `<div class="pv-row" style="align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+        <label class="pv-field" style="width:190px"><span>Começo do recesso</span><input class="pv-in" type="date" data-newper="s"><small>1º dia fora</small></label>
+        <label class="pv-field" style="width:190px"><span>Fim do recesso</span><input class="pv-in" type="date" data-newper="e"><small>último dia fora</small></label></div>`}
+      <div class="pv-row" style="margin-top:6px">${p.periods.length ? `<button class="pv-btn dk sm" data-act="meAddPer">+ Adicionar outro período</button>` : ""}<span class="pv-muted" style="font-size:11.5px">Salva na hora, para todos, e aparece na escala.</span></div>`;
+  }
+  const afterPeriods = () => setTimeout(() => { if (hash().name === "meu") renderMine(); else rerenderStep(); }, 60);
   function savePeriods(list) {
     const p = D.people().find((x) => x.id === D.me().id); if (!p) return;
+    if (list.some((x) => x.s && x.e && x.e < x.s)) toast("O fim estava antes do começo: invertemos as datas.");
     const clean = list.filter((x) => x.s && x.e).map((x) => (x.e < x.s ? { s: x.e, e: x.s } : x));
     D.savePerson(Object.assign({}, p, { periods: D.mergePeriods(clean) }));
   }
@@ -803,7 +811,14 @@
       const list = p.periods.map((x) => ({ ...x }));
       const i = Number(el.dataset.per); if (!list[i] || !el.value) return;
       list[i][el.dataset.k] = el.value;
-      savePeriods(list); el.blur(); setTimeout(renderMine, 50); return;
+      savePeriods(list); el.blur(); afterPeriods(); return;
+    }
+    if (el.dataset.newper) {
+      const box = el.closest(".pv-field").parentElement;
+      const s = box.querySelector('[data-newper="s"]').value, e = box.querySelector('[data-newper="e"]').value;
+      if (s && !e) { box.querySelector('[data-newper="e"]').value = s; box.querySelector('[data-newper="e"]').focus(); return; }
+      if (!s || !e) return;
+      savePeriods([{ s, e }]); el.blur(); afterPeriods(); return;
     }
     if (el.dataset.check && current) { current.checklist = current.checklist || {}; current.checklist[el.dataset.check] = el.checked; scheduleSave(); rerenderStep(); return; }
     if (el.dataset.bind && current && (/\.(nome|responsavel)$/.test(el.dataset.bind) || el.dataset.bind === "emergencia.regra")) rerenderStep();
@@ -874,11 +889,11 @@
         const p = D.people().find((x) => x.id === D.me().id); if (!p) return;
         const base = p.periods.length ? parseDate(p.periods[p.periods.length - 1].e) : parseDate(D.range().start);
         const s0 = new Date(base); if (p.periods.length) s0.setDate(s0.getDate() + 2);
-        savePeriods(p.periods.concat([{ s: toISO(s0), e: toISO(s0) }])); setTimeout(renderMine, 50); break;
+        savePeriods(p.periods.concat([{ s: toISO(s0), e: toISO(s0) }])); afterPeriods(); break;
       }
       case "meDelPer": {
         const p = D.people().find((x) => x.id === D.me().id); if (!p) return;
-        savePeriods(p.periods.filter((_, i) => i !== Number(b.dataset.i))); setTimeout(renderMine, 50); break;
+        savePeriods(p.periods.filter((_, i) => i !== Number(b.dataset.i))); afterPeriods(); break;
       }
       case "adEdit": D.openPerson(b.dataset.id); break;
       case "adDel": {
