@@ -1,10 +1,12 @@
 # Escala de Recessos · digi
 
-Página da equipe para marcar os dias off do recesso de fim de ano e deixar o plano de passagem de trabalho.
+Página da equipe para marcar os dias off do recesso de fim de ano e deixar o handoff (as instruções para quem cobre).
+
+No ar: https://digicriacao.github.io/recessos/
 
 - **Todo mundo vê** a escala e os planos, sem login.
 - **Para alterar, a pessoa entra com o e-mail @digi.ag e uma senha.** No primeiro acesso usa a **senha padrão da equipe**. Enquanto usar a padrão, aparece um aviso sugerindo trocar (é opcional). Não sai nenhum e-mail do Supabase.
-- Cada pessoa **só altera o próprio recesso**: os dias off dela e o plano de passagem dela.
+- Cada pessoa **só altera o próprio recesso**: os dias off dela e o handoff dela.
 - **Salva na hora, para todos.** Não existe botão de salvar: mexeu, gravou. Aparece "Salvo para todos às hh:mm".
 
 A página é estática (GitHub Pages). O banco e o login ficam num projeto gratuito do **Supabase**.
@@ -16,7 +18,8 @@ A página é estática (GitHub Pages). O banco e o login ficam num projeto gratu
 | Arquivo | Para quê |
 |---|---|
 | `index.html` | A página (aba Escala) |
-| `planos.js`, `planos.css` | Abas Passagem de trabalho e Como funciona |
+| `planos.js`, `planos.css` | Abas Handoff e Como funciona |
+| `assets/` | Logo, ícones (favicon) e imagem de compartilhamento (`og-image.png`) |
 | `backend-supabase.js` | Liga a página ao Supabase (banco + login) |
 | `config.js` | **Você preenche:** endereço e chave do Supabase |
 | `vendor/supabase.js` | Biblioteca do Supabase (versão 2.119.2), já incluída |
@@ -70,7 +73,7 @@ Se a digi usa Google Workspace, dá para ter também o botão "Entrar com Google
 2. Clica **Entrar** e digita o e-mail @digi.ag e a senha (na primeira vez, a senha padrão; trocar é opcional).
 3. Na primeira vez: **Sou eu na escala** → escolhe o próprio nome (ou "Não estou na lista").
 4. Arrasta na própria linha para marcar os dias. Salva na hora.
-5. Na aba **Passagem de trabalho**: **Planejar meu recesso** → preenche as 8 etapas → **Publicar plano**.
+5. Na aba **Handoff**: **Planejar meu recesso** → preenche as 8 etapas → **Publicar plano**.
 6. Quem cobre pode **Assumir** demandas e **Registrar atualização** no diário de bordo (com o próprio login).
 
 ## Regras (garantidas pelo banco, não só pela tela)
@@ -91,4 +94,4 @@ Se a digi usa Google Workspace, dá para ter também o botão "Entrar com Google
 
 ## Testar no computador sem Supabase
 
-Abra `index.html` direto no navegador com `config.js` vazio: a página roda em **modo local** (salva só naquele navegador) — útil só para ver o visual.
+Abra `index.html` direto no navegador (duplo clique): a página mostra a escala como prévia, sem gravar nada. Publicada no GitHub com o `config.js` vazio, ela avisa "Escala ainda não conectada ao banco — nada é salvo".

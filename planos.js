@@ -1,5 +1,5 @@
 /* =========================================================
-   Recesso Digi — Passagem de trabalho
+   Recesso Digi — Handoff
    Vem da plataforma "Recesso Digi" (plano de recesso: cobertura,
    demandas, rotinas, contatos, acessos, emergência, mensagem de
    ausência, checklist e diário de bordo), agora ligada à Escala:
@@ -66,7 +66,7 @@
     ["gestor", "Gestor(a) ciente do plano", ""],
     ["clientes", "Clientes e parceiros avisados", "Com data de retorno e contato de quem atende."],
     ["arquivos", "Arquivos no drive compartilhado", "Nada importante salvo só no seu computador."],
-    ["passagem", "Passagem de bastão feita ao vivo", "Uma call de 30 min com quem cobre vale mais que mil documentos."],
+    ["passagem", "Handoff feito ao vivo", "Uma call de 30 min com quem cobre vale mais que mil documentos."],
     ["aprovacoes", "Aprovações e pagamentos pendentes resolvidos", ""],
     ["acessos", "Acessos delegados pelo canal oficial", "Nunca compartilhe senhas — peça acesso/delegação ao TI."],
   ];
@@ -225,7 +225,8 @@
     let m;
     if ((m = h.match(/^editar-(.+)-(\d+)$/))) return { name: "editar", id: unhid(m[1]), step: Number(m[2]) };
     if ((m = h.match(/^plano-(.+)$/))) return { name: "plano", id: unhid(m[1]) };
-    if (h === "passagem" || h === "ajuda") return { name: h };
+    if (h === "handoff" || h === "passagem") return { name: "passagem" };
+    if (h === "ajuda") return { name: h };
     return { name: "escala" };
   }
   async function flushSave() {
@@ -246,7 +247,7 @@
   async function route(soft) {
     if (!soft) await flushSave();
     const h = hash();
-    const tab = h.name === "escala" ? "escala" : h.name === "ajuda" ? "ajuda" : "passagem";
+    const tab = h.name === "escala" ? "escala" : h.name === "ajuda" ? "ajuda" : "handoff";
     document.querySelectorAll("[data-tab]").forEach((a) => a.toggleAttribute("aria-current", false));
     const t = document.querySelector(`[data-tab="${tab}"]`); if (t) t.setAttribute("aria-current", "page");
     const isEscala = h.name === "escala";
@@ -291,7 +292,7 @@
     const who = D.whoText ? D.whoText() : "";
     view.innerHTML = `
       <div class="pv-hero">
-        <div><h1>Passagem de trabalho</h1><p>Quem planeja descansa. Quem fica, segue. Demandas, rotinas, contatos e acessos de cada pessoa da escala, num lugar só.</p></div>
+        <div><h1>Handoff</h1><p>Quem planeja descansa. Quem fica, segue. Demandas, rotinas, contatos e acessos de cada pessoa da escala, num lugar só.</p></div>
         <div class="pv-row">${D.canSelf() ? `<button class="pv-btn pk" data-act="pick">${mineJoined ? "Meu plano de recesso" : "+ Planejar meu recesso"}</button>` : ""}<a class="pv-btn gh" href="#ajuda">Como funciona</a></div>
       </div>
       ${who && !local() ? `<div class="pv-alert pv-row" style="margin-top:12px"><span>${esc(who)} Todo mundo vê tudo; cada pessoa edita só o próprio recesso.</span>${!D.me().id && D.login ? `<button class="pv-btn pk sm" data-act="login" style="margin-left:auto">Entrar</button>` : ""}</div>` : ""}
@@ -318,7 +319,7 @@
     return `<a class="pv-card" href="${esc(href)}">
       <div class="pv-row pv-spread"><span class="pv-row" style="gap:10px;flex-wrap:nowrap;min-width:0"><span class="pv-av" style="background:${esc(f.cor)}">${esc(initials(f.nome))}</span><span style="min-width:0"><h3>${esc(f.nome)}${mine ? ' <span class="pv-tag agora" style="vertical-align:2px">você</span>' : ""}</h3><span class="pv-sub">${esc([f.area, p && p.cargo].filter(Boolean).join(" · ") || "—")}</span></span></span><span class="pv-tag ${st.id}">${st.label}</span></div>
       <div>${f.inicio ? `<b>${fmtShort(f.inicio)} → ${fmtShort(f.fim)}</b> · volta ${fmtShort(volta)}` : `<span class="pv-muted">Sem dias marcados na escala</span>`}<br>
-      ${p ? (subs.length ? "Cobertura: " + esc(subs.join(", ")) : `<span class="pv-accent">Sem substituto definido</span>`) : `<span class="pv-muted">${!local() && f.pessoa && !f.pessoa.own ? "Ainda não entrou com o e-mail @digi.ag" : "Ainda não fez o plano de passagem"}</span>`}
+      ${p ? (subs.length ? "Cobertura: " + esc(subs.join(", ")) : `<span class="pv-accent">Sem substituto definido</span>`) : `<span class="pv-muted">${!local() && f.pessoa && !f.pessoa.own ? "Ainda não entrou com o e-mail @digi.ag" : "Ainda não fez o plano de handoff"}</span>`}
       ${sem ? `<br><span class="pv-accent"><b>${sem} demanda${sem > 1 ? "s" : ""} sem responsável</b></span>` : ""}</div>
       <div style="margin-top:auto"><div class="pv-row pv-spread" style="font-size:11.5px"><span class="pv-muted">Prontidão</span><b>${r.pct}%</b></div><div class="pv-meter" style="margin-top:5px"><i style="width:${r.pct}%"></i></div></div>
     </a>`;
@@ -357,7 +358,7 @@
   function renderEditor(id, step) {
     if (!canEditPlan(id)) { toast(local() || D.canSelf() ? "Só a própria pessoa edita este plano." : D.whoText()); location.replace("#plano-" + hid(id)); return; }
     const f0 = ficha(id);
-    if (!f0.pessoa && !f0.plano) { view.innerHTML = `<div class="pv-empty">Pessoa não encontrada na escala. <a href="#passagem">Voltar</a></div>`; return; }
+    if (!f0.pessoa && !f0.plano) { view.innerHTML = `<div class="pv-empty">Pessoa não encontrada na escala. <a href="#handoff">Voltar</a></div>`; return; }
     const p = current && current.id === id ? current : (planOf(id) ? JSON.parse(JSON.stringify(planOf(id))) : newPlan(id));
     current = p;
     const f = Object.assign(f0, { plano: p }), r = readiness(f);
@@ -488,7 +489,7 @@
               <ul class="pv-todo">${r.items.map(([t, ok]) => `<li class="${ok ? "done" : ""}">${t}</li>`).join("")}</ul></div>
             <div class="pv-card ${p.publicado ? "dk" : ""}" style="border:1px solid ${p.publicado ? "transparent" : "#FBC9DC"}">
               <h3>${p.publicado ? "Plano publicado ✓" : "Pronto para publicar?"}</h3>
-              <p class="pv-sub">${p.publicado ? "Seu plano aparece no quadro da passagem e na sua linha da escala." : "Enquanto for rascunho, o time vê o plano marcado como rascunho."}</p>
+              <p class="pv-sub">${p.publicado ? "Seu plano aparece no quadro de Handoff e na sua linha da escala." : "Enquanto for rascunho, o time vê o plano marcado como rascunho."}</p>
               <div class="pv-row">${p.publicado
                 ? `<a class="pv-btn pk" href="#plano-${hid(f.id)}">Ver como o time vê</a><button class="pv-btn gh" data-act="unpublish">Voltar a rascunho</button>`
                 : `<button class="pv-btn pk" data-act="publish">Publicar plano</button>`}</div>
@@ -520,7 +521,7 @@
   /* ---------------- VISUALIZAÇÃO ---------------- */
   function renderView(id) {
     const f = ficha(id);
-    if (!f.pessoa && !f.plano) { view.innerHTML = `<div class="pv-empty">Pessoa não encontrada. <a href="#passagem" style="color:var(--pink)">Voltar à passagem</a></div>`; return; }
+    if (!f.pessoa && !f.plano) { view.innerHTML = `<div class="pv-empty">Pessoa não encontrada. <a href="#handoff" style="color:var(--pink)">Voltar ao Handoff</a></div>`; return; }
     current = f.plano ? JSON.parse(JSON.stringify(f.plano)) : null;
     view.innerHTML = viewHTML(f, true);
     resolveNames();
@@ -530,8 +531,8 @@
     const nome = firstName(f.nome);
     if (!p) return `<div class="pv-hero"><span class="pv-av lg" style="background:${esc(f.cor)}">${esc(initials(f.nome))}</span>
       <div><h1>${esc(f.nome)}</h1><p>${esc(f.area || "")}${f.inicio ? (f.area ? " · " : "") + "off " + esc(periodText(f)) : ""}</p></div>
-      <div class="pv-row">${canEd ? `<a class="pv-btn pk" href="#editar-${hid(f.id)}-1">Criar meu plano de passagem</a>` : ""}<a class="pv-btn gh" href="#passagem">← Passagem</a></div></div>
-      <div class="pv-empty" style="margin-top:14px">${!local() && f.pessoa && !f.pessoa.own ? `${esc(nome)} ainda não entrou na escala com o e-mail @digi.ag. Só a própria pessoa pode criar o plano.` : `${esc(nome)} ainda não fez o plano de passagem.`}</div>`;
+      <div class="pv-row">${canEd ? `<a class="pv-btn pk" href="#editar-${hid(f.id)}-1">Criar meu plano de handoff</a>` : ""}<a class="pv-btn gh" href="#handoff">← Handoff</a></div></div>
+      <div class="pv-empty" style="margin-top:14px">${!local() && f.pessoa && !f.pessoa.own ? `${esc(nome)} ainda não entrou na escala com o e-mail @digi.ag. Só a própria pessoa pode criar o plano.` : `${esc(nome)} ainda não fez o plano de handoff.`}</div>`;
     const i = parseDate(f.inicio);
     const volta = p.retorno || nextBusinessDay(f.fim);
     let head;
@@ -556,7 +557,7 @@
         ${interactive && canEd ? `<a class="pv-btn pk" href="#editar-${hid(f.id)}-1">Editar meu plano</a>` : ""}
         <button class="pv-btn gh" data-act="resumo">Copiar resumo</button>
         <button class="pv-btn gh" data-act="print">PDF / Imprimir</button>
-        <a class="pv-btn tx" href="#passagem">← Passagem</a>
+        <a class="pv-btn tx" href="#handoff">← Handoff</a>
       </div>
     </div>
     <section class="kpis">
@@ -634,7 +635,7 @@
       <section class="kpis">
         ${kpi("cal", false, "1 · Entre", "e marque", "escolha seu nome e arraste na sua linha")}
         ${kpi("doc", true, "2 · Planeje", "8 etapas", "cobertura, demandas, rotinas, acessos…")}
-        ${kpi("check", false, "3 · Publique", "para o time", "o plano aparece no quadro da passagem")}
+        ${kpi("check", false, "3 · Publique", "para o time", "o plano aparece no quadro de Handoff")}
         ${kpi("out", true, "4 · Descanse", "diário", "o time assume e registra o que aconteceu")}
       </section>
       <div class="pv-sec"><div class="pv-sec-h"><h2>O que tem aqui</h2></div>
@@ -642,9 +643,8 @@
       <div class="pv-sec"><div class="pv-sec-h"><h2>Boas práticas</h2></div>
         <div class="pv-grid two">
           <div class="pv-quote"><small>Comece duas semanas antes</small>Dá tempo de combinar com quem cobre e de fechar pendências.</div>
-          <div class="pv-quote"><small>Faça a passagem ao vivo</small>Use o plano como roteiro de uma call de 30 minutos com quem vai cobrir.</div>
+          <div class="pv-quote"><small>Faça o handoff ao vivo</small>Use o plano como roteiro de uma call de 30 minutos com quem vai cobrir.</div>
           <div class="pv-quote"><small>Escreva o próximo passo, não o histórico</small>Quem assume precisa saber o que fazer amanhã.</div>
-          <div class="pv-quote"><small>Nada de senhas</small>Informe onde está o acesso e peça ao TI para delegar.</div>
         </div></div>`;
   }
 
@@ -699,7 +699,7 @@
       }
       case "unpublish": current.publicado = false; scheduleSave(); rerenderStep(); break;
       case "export": copy(JSON.stringify(current, null, 2), "JSON do plano copiado."); break;
-      case "delete": if (await ask("Excluir seu plano?", "Seus dias na escala continuam. Só o plano de passagem é apagado.", "Excluir")) { clearTimeout(saveTimer); pending = false; const pid = current.id; current = null; await removePlan(pid); toast("Plano excluído."); location.hash = "passagem"; } break;
+      case "delete": if (await ask("Excluir seu plano?", "Seus dias na escala continuam. Só o plano de handoff é apagado.", "Excluir")) { clearTimeout(saveTimer); pending = false; const pid = current.id; current = null; await removePlan(pid); toast("Plano excluído."); location.hash = "handoff"; } break;
       case "assumir": {
         if (!canBordo()) { toast(D.whoText()); return; }
         const d = (current.demandas || []).find((x) => x.id === b.dataset.id); if (!d) return;

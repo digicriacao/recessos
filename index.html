@@ -3,7 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Escala de Recessos</title>
+<title>Escala de Recessos · digi</title>
+<meta name="description" content="Quem sai, quando volta e quem cobre: a escala do recesso de fim de ano da equipe digi, com o handoff de cada pessoa. Todos veem; cada um edita o seu com o e-mail @digi.ag.">
+<meta name="theme-color" content="#1B1B1B">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="digi">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://digicriacao.github.io/recessos/">
+<meta property="og:title" content="Escala de Recessos · digi">
+<meta property="og:description" content="Quem sai, quando volta e quem cobre. A escala do recesso de fim de ano e o handoff de cada pessoa da equipe, num lugar só.">
+<meta property="og:image" content="https://digicriacao.github.io/recessos/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Escala de Recessos da digi: calendário com os dias off da equipe">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Escala de Recessos · digi">
+<meta name="twitter:description" content="Quem sai, quando volta e quem cobre. A escala do recesso de fim de ano e o handoff da equipe, num lugar só.">
+<meta name="twitter:image" content="https://digicriacao.github.io/recessos/assets/og-image.png">
 <link rel="stylesheet" href="planos.css">
 <script src="config.js"></script>
 <script src="backend-supabase.js"></script>
@@ -32,6 +51,7 @@ button,input,select{font-family:inherit;color:inherit}
 .top .arc{position:absolute;right:120px;top:-120px;width:420px;height:300px;border:1px solid rgba(255,0,102,.22);border-radius:50%;pointer-events:none}
 .top .container{display:flex;align-items:center;gap:18px;min-height:96px;position:relative;z-index:1;flex-wrap:wrap;padding-top:14px;padding-bottom:14px}
 .logo{display:flex;align-items:center;gap:12px;text-decoration:none}
+.logo .lg{height:48px;width:auto;display:block}
 .logo .w{font-weight:800;font-size:42px;letter-spacing:-2.5px;line-height:.9;color:var(--pink)}
 .logo .t{font-size:13px;letter-spacing:.06em;line-height:1.25;color:var(--pink);text-transform:uppercase}
 .logo .t span{display:block;font-weight:300}.logo .t b{display:block;font-weight:700;letter-spacing:.1em}
@@ -204,7 +224,7 @@ button,input,select{font-family:inherit;color:inherit}
   <div class="arc"></div>
   <div class="wm">dgdgdg</div>
   <div class="container">
-    <div class="logo"><span class="w">digi</span><span class="t"><span>Inspire o</span><b>Extraordinário</b></span></div>
+    <div class="logo"><img class="lg" src="assets/digi-logo.png" alt="digi" width="86" height="48"><span class="t"><span>Inspire o</span><b>Extraordinário</b></span></div>
     <div class="vdiv"></div>
     <div class="ttl">
       <h1>Escala de Recessos <span class="yr" id="yr">2026 / 2027</span></h1>
@@ -221,7 +241,7 @@ button,input,select{font-family:inherit;color:inherit}
 <main class="container">
   <nav class="tabs" aria-label="Seções">
     <a href="#escala" data-tab="escala">Escala</a>
-    <a href="#passagem" data-tab="passagem">Passagem de trabalho</a>
+    <a href="#handoff" data-tab="handoff">Handoff</a>
     <a href="#ajuda" data-tab="ajuda">Como funciona</a>
   </nav>
   <div id="vEscala">
@@ -236,7 +256,7 @@ button,input,select{font-family:inherit;color:inherit}
       <div><div class="l">Pico de ausências</div><div class="v" id="k4">—</div><div class="s" id="k4s">&nbsp;</div></div></div>
   </section>
 
-  <div class="join" id="join" hidden><span><b>Você ainda não está na escala.</b> Escolha seu nome para marcar seus dias off e preencher seu plano de passagem.</span><span class="sp"></span><button class="hbtn pk" id="joinBtn">Sou eu na escala</button></div>
+  <div class="join" id="join" hidden><span><b>Você ainda não está na escala.</b> Escolha seu nome para marcar seus dias off e preencher seu plano de handoff.</span><span class="sp"></span><button class="hbtn pk" id="joinBtn">Sou eu na escala</button></div>
   <div class="join" id="pwWarn" hidden><span><b>Você está usando a senha padrão da equipe.</b> Se quiser, crie uma senha só sua para que ninguém mais altere o seu recesso.</span><span class="sp"></span><button class="hbtn dk" id="pwLater">Agora não</button><button class="hbtn pk" id="pwNow">Trocar senha</button></div>
   <div class="hint">
     <span class="st"><span class="n">1</span><span><b>Clique e arraste</b> nos quadradinhos do calendário para marcar dias</span></span>
@@ -331,7 +351,7 @@ let people = [];
 let db = null, downloads = null, userNs = null, mode = "loading", readOnly = false;
 /* identidade: cada pessoa edita só a própria linha e o próprio plano (recessos/{seuId}) */
 const DOMAIN = /@digi\.ag$/i;
-let me = {id:null, email:null}, isAdmin = false, canSelf = false, auth = null;
+let me = {id:null, email:null}, isAdmin = false, canSelf = false, auth = null, noConfig = false;
 let legacy = [], recs = {};   // legacy = people/{slug} (linhas ainda sem dono); recs = recessos/{idDaPessoa}
 /* cada pessoa edita só a própria linha; linhas sem dono só podem ser "assumidas" */
 const canEditRow = p => mode === "local" ? true : mode !== "db" ? false : (p.own && p.id === me.id && canSelf);
@@ -425,7 +445,7 @@ function openJoin(after){
   const free = legacy.slice().sort((a,b) => a.order - b.order);
   showModal(`
     <h3>Quem é você na escala?</h3>
-    <p class="s">Entrando como <b>${esc(me.email)}</b>. Depois disso, só você edita seus dias off e seu plano de passagem.</p>
+    <p class="s">Entrando como <b>${esc(me.email)}</b>. Depois disso, só você edita seus dias off e seu plano de handoff.</p>
     <div class="pv-pick">${free.map(p => `<button type="button" data-claim="${esc(p.id)}"><span class="pv-av" style="background:${p.color}">${esc(initials(p.name))}</span><span><b>${esc(p.name)}</b><br><small style="color:var(--muted)">${esc(p.area || "—")} · ${daysOf(p)} dia(s) off</small></span></button>`).join("") || `<p class="s">Todas as linhas já têm dono.</p>`}</div>
     <label for="f-name">Não estou na lista</label>
     <div class="two"><input type="text" id="f-name" maxlength="60" placeholder="Seu nome na escala"><input type="text" id="f-area" maxlength="40" list="areasDl" placeholder="Área"></div>
@@ -448,8 +468,8 @@ function openJoin(after){
   };
 }
 function whoText(){
-  if (mode === "local") return "Arquivo local: as marcações ficam só neste navegador.";
-  if (mode === "off") return "Sem conexão com a escala: nada é salvo.";
+  if (mode === "local") return "Prévia no computador: nada vai para o banco.";
+  if (mode === "off") return noConfig ? "Falta preencher o config.js com o endereço e a chave do Supabase." : "Sem conexão com a escala: nada é salvo.";
   if (!me.id) return auth ? "Entre com seu e-mail @digi.ag para marcar o seu recesso." : "Entre no Claude com seu e-mail @digi.ag para marcar o seu recesso.";
   if (!me.email) return "Não foi possível confirmar seu e-mail @digi.ag: somente leitura.";
   if (!DOMAIN.test(me.email)) return `Para editar, entre com seu e-mail @digi.ag (você está como ${me.email}).`;
@@ -517,7 +537,7 @@ function render(){
   for (const p of list){
     const dd = daysOf(p), sub = (p.area ? esc(p.area) + " · " : "") + dd + (dd===1?" dia off":" dias off");
     const ed = canEditRow(p), mine = p.own && p.id === me.id, lk = ed ? "" : " lk";
-    P.push(`<div class="nm${mine?" mine":""}" style="grid-row:${r}"><span class="av" style="background:${p.color}">${esc(initials(p.name))}</span><span class="tx"><b>${esc(p.name)}${mine?'<span class="me">você</span>':""}</b><small>${sub}</small></span><button class="kb pl${(window.DIGI&&DIGI.hasPlan(p.id))?" has":""}" data-plan="${esc(p.id)}" title="Plano de passagem de ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></button>${ed?`<button class="kb" data-edit="${esc(p.id)}" title="Editar ${esc(p.name)}">⋮</button>`:""}</div>`);
+    P.push(`<div class="nm${mine?" mine":""}" style="grid-row:${r}"><span class="av" style="background:${p.color}">${esc(initials(p.name))}</span><span class="tx"><b>${esc(p.name)}${mine?'<span class="me">você</span>':""}</b><small>${sub}</small></span><button class="kb pl${(window.DIGI&&DIGI.hasPlan(p.id))?" has":""}" data-plan="${esc(p.id)}" title="Plano de handoff de ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></button>${ed?`<button class="kb" data-edit="${esc(p.id)}" title="Editar ${esc(p.name)}">⋮</button>`:""}</div>`);
     for (let k=0; k<n; k++) P.push(`<div class="cell ${dayKind(s+k)}${lk}" style="grid-row:${r};grid-column:${k+2}" data-p="${esc(p.id)}" data-k="${k}"></div>`);
     P.push(`<div class="fillc" style="grid-row:${r};grid-column:${n+2}"></div>`);
     p.periods.forEach((x, idx) => {
@@ -699,7 +719,7 @@ function openPerson(id){
   [inp, $("f-area")].forEach(x => x.addEventListener("keydown", e => { if (e.key === "Enter") ok(); }));
   if (p) $("f-del").onclick = () => {
     const b = $("f-del");
-    if (b.dataset.sure){ deletePerson(p.id); closeModal(); toast(p.own ? "Você saiu da escala (seu plano de passagem foi apagado junto)." : `${p.name} removido(a) da escala`); }
+    if (b.dataset.sure){ deletePerson(p.id); closeModal(); toast(p.own ? "Você saiu da escala (seu plano de handoff foi apagado junto)." : `${p.name} removido(a) da escala`); }
     else { b.dataset.sure = "1"; b.textContent = "Confirmar remoção"; }
   };
 }
@@ -779,7 +799,7 @@ $("hPrint").onclick = async () => {
 let tt; function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2800); }
 function setStatus(cls, txt){ const s = $("st"); s.className = "status " + cls; s.querySelector("span").textContent = txt; }
 
-/* ---------- ponte com a Passagem de trabalho (planos.js) ---------- */
+/* ---------- ponte com a Handoff (planos.js) ---------- */
 const bridge = window.DIGI = window.DIGI || {};
 Object.assign(bridge, { people: () => sorted(), db: () => db, downloads: () => downloads, mode: () => mode, readOnly: () => readOnly,
   toast, showModal, closeModal, ready: false, hasPlan: bridge.hasPlan || (() => false), rerender: () => render(),
@@ -870,8 +890,10 @@ render();
       db = b.db; userNs = b.user; auth = b.auth;
     }catch(e){ db = null; }
   } else {
-    /* arquivo aberto direto, sem configuração: modo local explícito */
-    mode = "local"; loadLocal(); merge(); setStatus("local", "Arquivo local — salvo só neste navegador"); render(); ready(); return;
+    /* sem banco configurado: NÃO salva em lugar nenhum e diz isso claramente */
+    if (location.protocol === "file:"){ mode = "local"; loadLocal(); merge(); setStatus("local", "Prévia no computador — nada vai para o banco"); render(); ready(); return; }
+    loadLocal(); merge(); mode = "off"; noConfig = true;
+    setStatus("err", "Escala ainda não conectada ao banco — nada é salvo"); render(); ready(); return;
   }
   /* sem banco NÃO cai mais em "modo local" escondido: avisa e não deixa editar */
   if (!db){ mode = "off"; setStatus("err", "Sem conexão com a escala — nada é salvo. Recarregue a página."); render(); ready(); return; }
