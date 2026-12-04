@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escala de Recessos</title>
+<link rel="stylesheet" href="planos.css">
+<script src="config.js"></script>
+<script src="backend-supabase.js"></script>
+<style>
+@font-face{font-family:"Lufga";src:url("fonts/LufgaLight.ttf") format("truetype");font-weight:300;font-style:normal;font-display:swap}
+@font-face{font-family:"Lufga";src:url("fonts/LufgaRegular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Lufga";src:url("fonts/LufgaSemiBold.ttf") format("truetype");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"Lufga";src:url("fonts/LufgaBold.ttf") format("truetype");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Lufga";src:url("fonts/LufgaExtraBold.ttf") format("truetype");font-weight:800;font-style:normal;font-display:swap}
+:root{
+  --pink:#FF0066; --pink-deep:#E0005A; --pink-soft:#FFE3EE; --pink-tint:#FFF4F8;
+  --ink:#1F1F1F; --ink-2:#2D2D2D; --ink-3:#484848; --muted:#8A8F9C; --muted-2:#B3B7C2;
+  --line:#ECEDF2; --line-2:#F1F2F6; --bg:#F3F4F8; --white:#fff;
+  --weekend:#F7F8FA; --eve:#FEF9F3; --eve-dot:#F5A623; --hol:#FFF4F8;
+  --yellow-bg:#FEF3C6; --yellow-tx:#B7791F; --green:#10B981;
+  --name-w:250px; --cw:46px; --rh:52px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Lufga",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit;color:inherit}
+.container{max-width:1320px;margin:0 auto;padding:0 28px}
+
+/* ---------- HEADER ---------- */
+.top{position:relative;overflow:hidden;background:linear-gradient(90deg,#1B1B1B 0%,#262626 55%,#2A2A2A 100%);border-bottom:3px solid var(--pink);color:#fff}
+.top .wm{position:absolute;right:-10px;bottom:-34px;font-weight:800;font-size:120px;letter-spacing:-6px;color:rgba(255,0,102,.10);line-height:1;pointer-events:none;user-select:none;white-space:nowrap}
+.top .arc{position:absolute;right:120px;top:-120px;width:420px;height:300px;border:1px solid rgba(255,0,102,.22);border-radius:50%;pointer-events:none}
+.top .container{display:flex;align-items:center;gap:18px;min-height:96px;position:relative;z-index:1;flex-wrap:wrap;padding-top:14px;padding-bottom:14px}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none}
+.logo .w{font-weight:800;font-size:42px;letter-spacing:-2.5px;line-height:.9;color:var(--pink)}
+.logo .t{font-size:13px;letter-spacing:.06em;line-height:1.25;color:var(--pink);text-transform:uppercase}
+.logo .t span{display:block;font-weight:300}.logo .t b{display:block;font-weight:700;letter-spacing:.1em}
+.vdiv{width:1px;height:42px;background:rgba(255,255,255,.18)}
+.ttl h1{margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ttl h1 .yr{background:var(--pink);color:#fff;font-size:10px;font-weight:700;border-radius:999px;padding:4px 9px;letter-spacing:.02em}
+.ttl p{margin:4px 0 0;font-size:12px;color:#CFCFCF;font-weight:300}
+.top .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.hbtn{border:0;border-radius:9px;padding:9px 13px;font-size:11.5px;white-space:nowrap;font-weight:600;cursor:pointer;transition:filter .15s, transform .08s}
+.hbtn:active{transform:scale(.97)}
+.hbtn.pk{background:var(--pink);color:#fff;box-shadow:0 4px 14px rgba(255,0,102,.35)}
+.hbtn.pk:hover{background:var(--pink-deep)}
+.hbtn.dk{background:#3A3A3A;color:#fff;border:1px solid #4A4A4A}
+.hbtn.dk:hover{background:#454545}
+.hbtn[disabled]{opacity:.45;cursor:not-allowed}
+.hbtn[hidden]{display:none}
+
+/* ---------- KPIs ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 12px}
+.kpi{background:#fff;border-radius:14px;padding:15px 18px;display:flex;gap:14px;align-items:center;box-shadow:0 1px 2px rgba(20,20,40,.04)}
+.kpi .ic{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center}
+.kpi .ic.lt{background:var(--pink-soft);color:var(--pink)}
+.kpi .ic.dk{background:var(--ink-3);color:#fff}
+.kpi .ic svg{width:18px;height:18px}
+.kpi .l{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.kpi .v{font-size:22px;font-weight:700;line-height:1.15;margin-top:2px}
+.kpi .s{font-size:11.5px;color:var(--muted);margin-top:1px}
+
+/* ---------- HINT ---------- */
+.hint{background:#fff;border:1px solid #FBD0E1;border-left:4px solid var(--pink);border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-3);margin-bottom:12px}
+.hint .st{display:flex;align-items:center;gap:7px}
+.hint .n{width:18px;height:18px;border-radius:50%;background:var(--pink);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;flex:none}
+.hint b{color:var(--ink);font-weight:700}
+.obtn{background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:11.5px;white-space:nowrap;font-weight:600;cursor:pointer;color:var(--ink)}
+.obtn:hover{border-color:var(--ink-3)}
+.obtn[hidden]{display:none}
+.status{margin-left:auto;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:6px;color:var(--muted)}
+.status i{width:7px;height:7px;border-radius:50%;background:var(--muted-2)}
+.status.ok{color:var(--green)}.status.ok i{background:var(--green)}
+.status.local{color:#D08A0E}.status.local i{background:var(--eve-dot)}
+.status.err{color:var(--pink)}.status.err i{background:var(--pink)}
+
+/* ---------- PANEL / TOOLBAR ---------- */
+.panel{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(20,20,40,.05);overflow:hidden}
+.tools{display:flex;align-items:center;gap:8px;padding:12px 14px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.search{position:relative}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:var(--muted)}
+.search input{border:1px solid var(--line);border-radius:9px;padding:8px 10px 8px 30px;font-size:12px;width:160px;background:#fff}
+.sel{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:12px;background:#fff;cursor:pointer}
+.grp{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.grp button{border:0;background:#fff;width:32px;height:32px;font-size:15px;cursor:pointer}
+.grp button+button{border-left:1px solid var(--line)}
+.grp button:hover{background:var(--bg)}
+.rng{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;padding:3px 6px}
+.rng .d{display:flex;align-items:center;background:var(--weekend);border-radius:7px}
+.rng .d button{border:0;background:none;width:22px;height:28px;cursor:pointer;font-size:14px;color:var(--ink-3)}
+.rng input{border:0;background:none;font-size:12px;font-weight:600;padding:5px 2px;width:112px}
+.tools .sp{flex:1}
+.ibtn{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:12px;white-space:nowrap;font-weight:600;cursor:pointer}
+.ibtn:hover{border-color:var(--ink-3)}
+
+/* ---------- BOARD ---------- */
+.scroller{overflow-x:auto;position:relative}
+.board{display:grid;position:relative;user-select:none;-webkit-user-select:none;min-width:100%}
+.h{position:sticky;z-index:5;background:#fff}
+.mo{grid-row:1;top:0;height:30px;font-size:11.5px;font-weight:700;color:var(--ink-2);display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line);border-left:1px solid var(--line);background:#F9FAFB}
+.mo.fill{border-left:1px solid var(--line)}
+.dh{grid-row:2;top:30px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-bottom:1px solid var(--line);border-left:1px solid var(--line-2);position:sticky;line-height:1.15}
+.dh small{font-size:8.5px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.dh span{font-size:13.5px;font-weight:700;color:var(--ink-2)}
+.dh.we span{color:var(--muted)}
+.dh.hol span{color:var(--pink)}
+.dh.today span{background:var(--pink);color:#fff;border-radius:6px;padding:0 5px}
+.dh .dot{position:absolute;top:6px;right:7px;width:5px;height:5px;border-radius:50%}
+.dh.eve .dot{background:var(--eve-dot)}.dh.hol .dot{background:var(--pink)}
+.ct{grid-row:3;top:76px;height:30px;display:grid;place-items:center;border-bottom:1px solid var(--line);border-left:1px solid var(--line-2);font-size:10px;font-weight:700;color:var(--muted-2)}
+.ct b{min-width:20px;height:16px;padding:0 5px;border-radius:999px;display:grid;place-items:center;font-size:10px}
+.ct b.y{background:var(--yellow-bg);color:var(--yellow-tx)}
+.ct b.p{background:var(--pink-soft);color:var(--pink)}
+.we{background:var(--weekend)}.eve{background:var(--eve)}.hol{background:var(--hol)}
+.corner{grid-row:1 / span 2;grid-column:1;position:sticky;left:0;top:0;z-index:8;background:#F9FAFB;border-bottom:1px solid var(--line);border-right:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 16px}
+.corner .lb{font-size:11.5px;font-weight:700;letter-spacing:.06em}
+.corner .cnt{background:var(--bg);border-radius:999px;font-size:10px;font-weight:700;padding:2px 7px;color:var(--ink-3)}
+.corner .plus{margin-left:auto;width:30px;height:30px;border-radius:8px;border:0;background:var(--pink);color:#fff;font-size:18px;font-weight:600;cursor:pointer;box-shadow:0 3px 10px rgba(255,0,102,.35);display:grid;place-items:center;line-height:1}
+.corner .plus:hover{background:var(--pink-deep)}
+.ctl{grid-row:3;grid-column:1;position:sticky;left:0;top:76px;z-index:8;background:#FBFBFC;border-bottom:1px solid var(--line);border-right:1px solid var(--line);display:flex;align-items:center;padding:0 16px;font-size:11px;font-weight:600;color:var(--ink-3)}
+.nm{grid-column:1;position:sticky;left:0;z-index:4;background:#fff;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px;padding:0 8px 0 16px;height:var(--rh)}
+.nm .av{width:32px;height:32px;border-radius:50%;flex:none;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;letter-spacing:.02em}
+.nm .tx{flex:1;min-width:0}
+.nm .tx b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm .tx small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm .kb{border:0;background:none;width:26px;height:30px;border-radius:7px;cursor:pointer;color:var(--muted);font-size:16px;line-height:1}
+.nm .kb:hover{background:var(--bg);color:var(--ink)}
+.nm .pl{display:grid;place-items:center;padding:0}.nm .pl svg{width:15px;height:15px}.nm .pl.has{color:var(--pink)}
+.cell{border-left:1px solid var(--line-2);border-bottom:1px solid var(--line);height:var(--rh);cursor:crosshair}
+.cell:hover{background:#FFEAF2}
+.cell.sel{background:rgba(255,0,102,.16)!important}
+.fillc{border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cell.lk{cursor:default}.cell.lk:hover{background:inherit}.cell.lk.we:hover{background:var(--weekend)}.cell.lk.eve:hover{background:var(--eve)}.cell.lk.hol:hover{background:var(--hol)}
+.bar.lk{cursor:pointer}.bar.lk .hd{display:none}
+.nm.mine{background:var(--pink-tint)}
+.nm .me{font-size:9px;font-weight:700;background:var(--pink);color:#fff;border-radius:999px;padding:1px 6px;margin-left:5px;vertical-align:2px}
+.who{font-size:11.5px;color:var(--ink-3)}.who b{color:var(--ink)}
+.join{background:var(--ink-2);color:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12.5px;margin-bottom:12px}
+.join b{color:#fff}.join .sp{flex:1}
+.join[hidden]{display:none}
+#pwWarn{background:var(--pink-tint);color:var(--ink-3);border:1px solid #FBC9DC}#pwWarn b{color:var(--ink)}#pwWarn .hbtn.dk{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.ro .cell{cursor:default}.ro .cell:hover{background:inherit}
+.ro .cell.we:hover{background:var(--weekend)}.ro .cell.eve:hover{background:var(--eve)}.ro .cell.hol:hover{background:var(--hol)}
+.bar{z-index:3;align-self:center;height:34px;margin:0 4px;border-radius:8px;color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;box-shadow:0 3px 8px rgba(30,30,60,.16);position:relative;touch-action:none}
+.bar:hover{filter:brightness(1.06)}
+.bar.drag{cursor:grabbing;opacity:.9;box-shadow:0 6px 18px rgba(30,30,60,.25)}
+.bar .hd{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize}
+.bar .hd.l{left:0}.bar .hd.r{right:0}
+.bar.cl{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0}
+.bar.cr{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}
+.ro .bar{cursor:pointer}.ro .bar .hd{display:none}
+.empty{grid-column:2 / -1;display:flex;align-items:center;padding-left:20px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line);height:var(--rh)}
+.legend{display:flex;align-items:center;gap:18px;padding:12px 16px;border-top:1px solid var(--line);background:#FBFBFC;font-size:11.5px;color:var(--ink-3);flex-wrap:wrap}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block;vertical-align:-2px;margin-right:6px}
+.legend .sp{flex:1}
+.nbtn{background:var(--pink-tint);border:1px solid #FBC9DC;color:var(--pink);border-radius:9px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer}
+.nbtn:hover{background:var(--pink-soft)}
+.foot{text-align:center;font-size:11px;color:var(--muted);padding:22px 0 30px}
+.foot b{color:var(--pink);font-weight:800}
+
+/* ---------- MODAL ---------- */
+.ov{position:fixed;inset:0;background:rgba(20,20,30,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.ov.on{display:flex}
+.md{background:#fff;border-radius:18px;width:min(430px,100%);padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.25);border-top:4px solid var(--pink)}
+.md h3{margin:0 0 4px;font-size:18px;font-weight:700}
+.md p.s{margin:0 0 14px;font-size:12.5px;color:var(--muted)}
+.md label{display:block;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:12px 0 6px}
+.md input[type=text],.md input[type=date],.md textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;background:#fff}
+.md textarea{min-height:140px;font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
+.md input:focus,.md textarea:focus{outline:2px solid var(--pink);outline-offset:-1px;border-color:transparent}
+.md .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sws{display:flex;flex-wrap:wrap;gap:8px}
+.sws button{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.sws button.on{box-shadow:0 0 0 2px var(--ink)}
+.md .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.md .acts .l{margin-right:auto}
+.mb{border:0;border-radius:9px;padding:10px 16px;font-size:12.5px;font-weight:600;cursor:pointer}
+.mb.pk{background:var(--pink);color:#fff}.mb.pk:hover{background:var(--pink-deep)}
+.mb.gh{background:#fff;border:1px solid var(--line)}
+.mb.dg{background:#fff;color:var(--pink);border:1px solid #FBC9DC}
+.md .err{color:var(--pink);font-size:12px;margin-top:8px;min-height:1em}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:12.5px;opacity:0;transition:.25s;pointer-events:none;z-index:60}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+@media (max-width:980px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+  .container{padding:0 12px}.kpis{grid-template-columns:1fr}
+  :root{--name-w:170px}.vdiv{display:none}.top .acts{margin-left:0}
+}
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .top .acts,.hint,.tools,.nbtn,.plus,.kb,.toast,.ov{display:none!important}
+  .scroller{max-height:none;overflow:visible}
+  .container{max-width:none;padding:0 4mm}
+  .h,.nm,.corner,.ctl{position:static!important}
+  :root{--cw:30px;--rh:40px;--name-w:190px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="arc"></div>
+  <div class="wm">dgdgdg</div>
+  <div class="container">
+    <div class="logo"><span class="w">digi</span><span class="t"><span>Inspire o</span><b>Extraordinário</b></span></div>
+    <div class="vdiv"></div>
+    <div class="ttl">
+      <h1>Escala de Recessos <span class="yr" id="yr">2026 / 2027</span></h1>
+      <p>Todos veem. Cada pessoa preenche o próprio recesso com o e-mail @digi.ag</p>
+    </div>
+    <div class="acts">
+      <button class="hbtn pk" id="hAdd">+ Adicionar Pessoa</button>
+      <button class="hbtn dk" id="hLogin" hidden>Entrar</button>
+      <button class="hbtn dk" id="hPrint">PDF / Imprimir</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <nav class="tabs" aria-label="Seções">
+    <a href="#escala" data-tab="escala">Escala</a>
+    <a href="#passagem" data-tab="passagem">Passagem de trabalho</a>
+    <a href="#ajuda" data-tab="ajuda">Como funciona</a>
+  </nav>
+  <div id="vEscala">
+  <section class="kpis">
+    <div class="kpi"><div class="ic lt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div>
+      <div><div class="l">Pessoas na escala</div><div class="v" id="k1">—</div><div class="s" id="k1s">&nbsp;</div></div></div>
+    <div class="kpi"><div class="ic dk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></div>
+      <div><div class="l" id="k2l">Semana Natal (21–24/12)</div><div class="v" id="k2">—</div><div class="s">pessoas em recesso</div></div></div>
+    <div class="kpi"><div class="ic lt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></div>
+      <div><div class="l" id="k3l">Semana Ano Novo (28–31/12)</div><div class="v" id="k3">—</div><div class="s">pessoas em recesso</div></div></div>
+    <div class="kpi"><div class="ic dk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+      <div><div class="l">Pico de ausências</div><div class="v" id="k4">—</div><div class="s" id="k4s">&nbsp;</div></div></div>
+  </section>
+
+  <div class="join" id="join" hidden><span><b>Você ainda não está na escala.</b> Escolha seu nome para marcar seus dias off e preencher seu plano de passagem.</span><span class="sp"></span><button class="hbtn pk" id="joinBtn">Sou eu na escala</button></div>
+  <div class="join" id="pwWarn" hidden><span><b>Você está usando a senha padrão da equipe.</b> Se quiser, crie uma senha só sua para que ninguém mais altere o seu recesso.</span><span class="sp"></span><button class="hbtn dk" id="pwLater">Agora não</button><button class="hbtn pk" id="pwNow">Trocar senha</button></div>
+  <div class="hint">
+    <span class="st"><span class="n">1</span><span><b>Clique e arraste</b> nos quadradinhos do calendário para marcar dias</span></span>
+    <span class="st"><span class="n">2</span><span><b>Arraste as barras</b> (ou as bordas) para ajustar datas, ou clique nela para editar</span></span>
+    <span class="who" id="who"></span>
+    <button class="obtn" id="loginInline" hidden>Entrar com e-mail @digi.ag</button>
+    <span class="status" id="st"><i></i><span>Conectando à escala compartilhada…</span></span>
+  </div>
+
+  <section class="panel">
+    <div class="tools">
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="q" placeholder="Buscar pessoa..."></label>
+      <select class="sel" id="area"><option value="">Todas as áreas</option></select>
+      <span class="sp"></span>
+      <div class="grp"><button id="zo" title="Diminuir">−</button><button id="zi" title="Aumentar">+</button></div>
+      <div class="rng">
+        <span class="d"><button data-sh="s:-1" title="Dia anterior">‹</button><input type="date" id="rs"><button data-sh="s:1" title="Próximo dia">›</button></span>
+        <span>–</span>
+        <span class="d"><button data-sh="e:-1" title="Dia anterior">‹</button><input type="date" id="re"><button data-sh="e:1" title="Próximo dia">›</button></span>
+      </div>
+      <select class="sel" id="preset">
+        <option value="">Período rápido...</option>
+        <option value="natal">Semana Natal (21–24/12)</option>
+        <option value="ano">Semana Ano Novo (28–31/12)</option>
+        <option value="rec">Recesso (18/12 – 05/01)</option>
+        <option value="amp">Ampliado (14/12 – 10/01)</option>
+      </select>
+    </div>
+    <div class="scroller" id="sc"><div class="board" id="bd"></div></div>
+    <div class="legend">
+      <span><i style="border:1.5px solid var(--pink);background:var(--hol)"></i>Feriado Nacional (25/12 e 01/01)</span>
+      <span><i style="border:1.5px solid var(--eve-dot);background:var(--eve)"></i>Véspera (24/12 e 31/12)</span>
+      <span><i style="border:1px solid var(--line);background:var(--weekend)"></i>Fim de semana</span>
+      <span class="sp"></span>
+      <button class="nbtn" id="newRow">+ Nova linha na equipe</button>
+    </div>
+  </section>
+  </div>
+  <div id="vPassagem" hidden></div>
+
+  <div class="foot">Escala de Recessos · <b>digi</b> — Inspire o Extraordinário</div>
+</main>
+
+<div class="ov" id="ov"><div class="md" id="md"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+"use strict";
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const DAY = 864e5;
+const toN = s => { const [y,m,d] = String(s).split("-").map(Number); return Math.round(Date.UTC(y,m-1,d)/DAY); };
+const toS = n => new Date(n*DAY).toISOString().slice(0,10);
+const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(toN(s));
+const dt = n => new Date(n*DAY);
+const br = n => { const d = dt(n); return String(d.getUTCDate()).padStart(2,"0")+"/"+String(d.getUTCMonth()+1).padStart(2,"0"); };
+const WD = ["DOM","SEG","TER","QUA","QUI","SEX","SÁB"];
+const MO = ["jan.","fev.","mar.","abr.","mai.","jun.","jul.","ago.","set.","out.","nov.","dez."];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PALETTE = ["#B4A42B","#1892D3","#FF0066","#27A99D","#8338C8","#82B536","#C14020","#C71465","#BD38B8","#6366F1"];
+const md_ = n => { const d = dt(n); return String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0"); };
+const HOL = {"12-25":"Natal","01-01":"Confraternização Universal"};
+const EVE = {"12-24":"Véspera de Natal","12-31":"Véspera de Ano Novo"};
+const dayKind = n => { const k = md_(n), wd = dt(n).getUTCDay(); return HOL[k] ? "hol" : EVE[k] ? "eve" : (wd===0||wd===6) ? "we" : ""; };
+const todayN = (() => { const t = new Date(); return Math.round(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/DAY); })();
+const initials = n => { const w = String(n).trim().split(/\s+/).filter(Boolean); if (!w.length) return "?"; return (w.length === 1 ? w[0].slice(0,2) : w[0][0] + w[w.length-1][0]).toUpperCase(); };
+const slug = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"").slice(0,40);
+const uid = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const daysOf = p => p.periods.reduce((a,x) => a + toN(x.e) - toN(x.s) + 1, 0);
+
+/* ---------- state ---------- */
+let range = {start:"2026-12-18", end:"2027-01-04"};
+const SEED = [
+  ["vini","Vini","Criação","#B4A42B","2026-12-28","2026-12-30"],
+  ["luma","Luma","Criação","#1892D3","2026-12-28","2026-12-30"],
+  ["cacau","Carina","Criação","#FF0066","2026-12-28","2026-12-30"],
+  ["leticia","Leticia","Criação","#27A99D","2026-12-28","2026-12-30"],
+  ["mafe","Mafê De Biaggi","Criação","#8338C8","2026-12-21","2026-12-23"],
+  ["yve","Yve","Criação","#82B536","2026-12-28","2026-12-30"],
+  ["thayc","Thay C.","Criação","#C14020","2026-12-28","2026-12-30"],
+  ["brunasilva","Bruna Silva","Motion","#C71465","2026-12-21","2026-12-23"],
+  ["dani","Dani Barbosa","Criação","#BD38B8","2026-12-28","2026-12-30"],
+  ["gabriela","Gabriela","Criação","#B4A42B","2026-12-28","2026-12-30"],
+  ["vitor","Vitor","Criação","#1892D3","2026-12-21","2026-12-23"],
+  ["michellerios","Michelle Rios","CRM","#FF0066","2026-12-21","2026-12-23"],
+  ["thayanavilante","Thayana Vilante","CRM","#BD38B8","2026-12-28","2026-12-30"],
+  ["diegofernandes","Diego Fernandes","Criação","#82B536","2026-12-28","2026-12-30"],
+  ["cassio","Cássio","","#6366F1","2026-12-21","2026-12-23"]
+].map(([id,name,area,color,s,e],i) => ({id,name,area,color,order:i+1,periods:[{s,e}]}));
+let people = [];
+let db = null, downloads = null, userNs = null, mode = "loading", readOnly = false;
+/* identidade: cada pessoa edita só a própria linha e o próprio plano (recessos/{seuId}) */
+const DOMAIN = /@digi\.ag$/i;
+let me = {id:null, email:null}, isAdmin = false, canSelf = false, auth = null;
+let legacy = [], recs = {};   // legacy = people/{slug} (linhas ainda sem dono); recs = recessos/{idDaPessoa}
+/* cada pessoa edita só a própria linha; linhas sem dono só podem ser "assumidas" */
+const canEditRow = p => mode === "local" ? true : mode !== "db" ? false : (p.own && p.id === me.id && canSelf);
+const joined = () => !!(me.id && recs[me.id]);
+let drag = null, cw = 46;
+let filterQ = "", filterArea = "";
+const LS = "digi-recesso-v2", BK = "digi-recesso-backup";
+
+function cleanPerson(id, d){
+  d = d || {};
+  const periods = Array.isArray(d.periods) ? d.periods.filter(p => p && isDate(p.s) && isDate(p.e) && toN(p.e) >= toN(p.s)).map(p => ({s:p.s, e:p.e})) : [];
+  return { id:String(id), name:String(d.name || "Sem nome").slice(0,60), area:String(d.area || "").slice(0,40),
+    color:/^#[0-9a-fA-F]{6}$/.test(d.color||"") ? d.color : PALETTE[0],
+    order:typeof d.order === "number" ? d.order : 999, periods };
+}
+const sorted = () => [...people].sort((a,b) => a.order - b.order || a.name.localeCompare(b.name));
+const docOf = p => ({name:p.name, area:p.area, color:p.color, order:p.order, periods:p.periods});
+
+/* ---------- persistence ---------- */
+/* Linhas: as do banco "recessos" (cada uma pertence a uma pessoa logada) + as de "people"
+   que ainda não foram assumidas por ninguém. */
+function merge(){
+  if (mode === "local"){ people = legacy.slice(); return; }
+  const claimed = new Set(Object.values(recs).map(r => r && r.pessoaId).filter(Boolean));
+  const own = Object.entries(recs).filter(([,r]) => r).map(([uid, r]) => {
+    const leg = legacy.find(x => x.id === r.pessoaId);
+    const p = cleanPerson(uid, {name: r.nome || (leg && leg.name), area: r.area != null ? r.area : (leg ? leg.area : ""),
+      color: r.color || (leg && leg.color), order: typeof r.order === "number" ? r.order : (leg ? leg.order : 900), periods: r.periods});
+    p.own = true; p.pessoaId = r.pessoaId || ""; return p;
+  });
+  people = [...own, ...legacy.filter(x => !claimed.has(x.id))];
+}
+const queues = {};
+let inflight = 0;
+const hhmm = () => new Date().toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"});
+function writeDoc(path, data, op){
+  if (mode === "local"){ saveLocal(); return Promise.resolve(); }
+  if (mode !== "db" || !db){ toast("Sem conexão com a escala: nada foi salvo. Recarregue a página."); return Promise.reject(new Error("offline")); }
+  inflight++; setStatus("", "Salvando…");
+  const prev = queues[path] || Promise.resolve();
+  const next = prev.catch(()=>{}).then(() => data === null ? db.doc(path).delete() : op === "update" ? db.doc(path).update(data) : db.doc(path).set(data))
+    .then(r => { if (--inflight === 0) setStatus("ok", `Salvo para todos às ${hhmm()}`); return r; })
+    .catch(e => {
+      inflight = Math.max(0, inflight - 1);
+      const code = e && e.code;
+      if (code === "invalid_argument" || code === "permission_denied" || code === "forbidden" || code === "not_granted") toast("Sem permissão: só a própria pessoa edita o seu recesso.");
+      else if (code === "quota_exceeded") toast("Limite de armazenamento atingido.");
+      else toast("Não foi possível salvar. Tente de novo.");
+      setStatus("err", "Última alteração NÃO foi salva");
+      throw e;
+    });
+  queues[path] = next;
+  return next;
+}
+function savePerson(p){
+  if (p.own){
+    const prev = recs[p.id];
+    const fields = {nome:p.name, area:p.area, color:p.color, order:p.order, periods:p.periods};
+    recs[p.id] = Object.assign({}, prev, fields); merge(); render();
+    return writeDoc("recessos/"+p.id, fields, "update").catch(() => { recs[p.id] = prev; merge(); render(); });
+  }
+  const i = legacy.findIndex(x => x.id === p.id), prev = i >= 0 ? legacy[i] : null;
+  if (i >= 0) legacy[i] = p; else legacy.push(p);
+  merge(); render();
+  return writeDoc("people/"+p.id, docOf(p)).catch(() => { legacy = prev ? legacy.map(x => x.id === p.id ? prev : x) : legacy.filter(x => x.id !== p.id); merge(); render(); });
+}
+function deletePerson(id){
+  const p = people.find(x => x.id === id); if (!p) return;
+  if (p.own){ const prev = recs[id]; delete recs[id]; merge(); render(); return writeDoc("recessos/"+id, null).catch(() => { recs[id] = prev; merge(); render(); }); }
+  const prev = legacy.slice(); legacy = legacy.filter(x => x.id !== id); merge(); render();
+  return writeDoc("people/"+id, null).catch(() => { legacy = prev; merge(); render(); });
+}
+function saveRange(){
+  render();                                   // o período só muda a SUA visualização
+  if (mode === "local") saveLocal();
+  return Promise.resolve();
+}
+function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify({range, people:legacy})); }catch(e){} }
+function loadLocal(){
+  legacy = SEED.map(p => cleanPerson(p.id, p));
+  try{ const j = JSON.parse(localStorage.getItem(LS)||"null"); if (j){
+    if (j.range && isDate(j.range.start) && isDate(j.range.end)) range = j.range;
+    if (Array.isArray(j.people)) legacy = j.people.map(p => cleanPerson(p.id, p));
+  }}catch(e){}
+}
+/* entrar na escala: a pessoa logada assume uma linha existente ou cria a sua */
+function openJoin(after){
+  if (mode !== "db"){ toast("Sem conexão com a escala."); return; }
+  if (!canSelf){ toast(whoText()); return; }
+  if (joined()){ if (after) after(); return; }
+  const free = legacy.slice().sort((a,b) => a.order - b.order);
+  showModal(`
+    <h3>Quem é você na escala?</h3>
+    <p class="s">Entrando como <b>${esc(me.email)}</b>. Depois disso, só você edita seus dias off e seu plano de passagem.</p>
+    <div class="pv-pick">${free.map(p => `<button type="button" data-claim="${esc(p.id)}"><span class="pv-av" style="background:${p.color}">${esc(initials(p.name))}</span><span><b>${esc(p.name)}</b><br><small style="color:var(--muted)">${esc(p.area || "—")} · ${daysOf(p)} dia(s) off</small></span></button>`).join("") || `<p class="s">Todas as linhas já têm dono.</p>`}</div>
+    <label for="f-name">Não estou na lista</label>
+    <div class="two"><input type="text" id="f-name" maxlength="60" placeholder="Seu nome na escala"><input type="text" id="f-area" maxlength="40" list="areasDl" placeholder="Área"></div>
+    <datalist id="areasDl">${[...new Set(people.map(x => x.area).filter(Boolean))].map(a => `<option value="${esc(a)}">`).join("")}</datalist>
+    <div class="err" id="f-err"></div>
+    <div class="acts"><button class="mb gh" id="f-cancel">Cancelar</button><button class="mb pk" id="f-ok">Entrar como nova pessoa</button></div>`);
+  $("f-cancel").onclick = closeModal;
+  const create = data => {
+    data.plano = null; recs[me.id] = data; merge(); render(); closeModal();
+    writeDoc("recessos/"+me.id, data).then(() => { toast("Pronto! Agora esta linha é sua."); if (after) after(); })
+      .catch(() => { delete recs[me.id]; merge(); render(); });
+  };
+  md.querySelectorAll("[data-claim]").forEach(b => b.onclick = () => {
+    const p = legacy.find(x => x.id === b.dataset.claim); if (!p) return;
+    create({pessoaId:p.id, nome:p.name, area:p.area, color:p.color, order:p.order, periods:p.periods.map(x => ({...x}))});
+  });
+  $("f-ok").onclick = () => {
+    const name = $("f-name").value.trim(); if (!name){ $("f-err").textContent = "Escolha seu nome na lista ou escreva-o acima."; return; }
+    create({pessoaId:"", nome:name, area:$("f-area").value.trim(), color:PALETTE[people.length % PALETTE.length], order:Math.max(0, ...people.map(x => x.order)) + 1, periods:[]});
+  };
+}
+function whoText(){
+  if (mode === "local") return "Arquivo local: as marcações ficam só neste navegador.";
+  if (mode === "off") return "Sem conexão com a escala: nada é salvo.";
+  if (!me.id) return auth ? "Entre com seu e-mail @digi.ag para marcar o seu recesso." : "Entre no Claude com seu e-mail @digi.ag para marcar o seu recesso.";
+  if (!me.email) return "Não foi possível confirmar seu e-mail @digi.ag: somente leitura.";
+  if (!DOMAIN.test(me.email)) return `Para editar, entre com seu e-mail @digi.ag (você está como ${me.email}).`;
+  return "";
+}
+
+/* ---------- periods ---------- */
+function mergePeriods(list){
+  const iv = list.map(p => [toN(p.s), toN(p.e)]).sort((a,b) => a[0]-b[0]);
+  const out = [];
+  for (const [a,b] of iv){ const l = out[out.length-1]; if (l && a <= l[1]+1) l[1] = Math.max(l[1], b); else out.push([a,b]); }
+  return out.map(([a,b]) => ({s:toS(a), e:toS(b)}));
+}
+function overlapCount(a, b){ return people.filter(p => p.periods.some(x => toN(x.s) <= b && toN(x.e) >= a)).length; }
+
+/* ---------- render ---------- */
+function visible(){
+  const q = filterQ.trim().toLowerCase();
+  return sorted().filter(p => (!q || p.name.toLowerCase().includes(q) || p.area.toLowerCase().includes(q)) && (!filterArea || p.area === filterArea));
+}
+function render(){
+  if (drag) return;
+  const bd = $("bd");
+  const s = toN(range.start), e = toN(range.end);
+  const n = Math.max(1, Math.min(120, e - s + 1));
+  document.documentElement.style.setProperty("--cw", cw+"px");
+  bd.style.gridTemplateColumns = `var(--name-w) repeat(${n}, var(--cw)) minmax(0,1fr)`;
+  const list = visible();
+  const P = [];
+  const canAdd = mode === "local" || (mode === "db" && canSelf && !joined());
+  P.push(`<div class="corner"><span class="lb">EQUIPE</span><span class="cnt">${people.length}</span>${canAdd?`<button class="plus" data-add title="${mode === "local" ? "Adicionar pessoa" : "Entrar na escala"}">+</button>`:""}</div>`);
+  // months
+  for (let i = 0; i < n;){
+    const d = dt(s+i); let j = i;
+    while (j < n && dt(s+j).getUTCMonth() === d.getUTCMonth()) j++;
+    P.push(`<div class="h mo" style="grid-column:${i+2} / ${j+2}">${MO[d.getUTCMonth()]} ${d.getUTCFullYear()}</div>`);
+    i = j;
+  }
+  P.push(`<div class="h mo fill" style="grid-column:${n+2}"></div>`);
+  // counts (all people, not filtered)
+  const counts = new Array(n).fill(0), who = Array.from({length:n}, () => []);
+  for (const p of people) for (const x of p.periods){
+    const a = Math.max(toN(x.s), s), b = Math.min(toN(x.e), e);
+    for (let k=a; k<=b; k++) if (!who[k-s].includes(p.name)){ counts[k-s]++; who[k-s].push(p.name); }
+  }
+  const max = Math.max(0, ...counts);
+  for (let k=0; k<n; k++){
+    const dn = s+k, d = dt(dn), kind = dayKind(dn);
+    const tip = HOL[md_(dn)] || EVE[md_(dn)] || "";
+    P.push(`<div class="h dh ${kind} ${dn===todayN?"today":""}" style="grid-column:${k+2}"${tip?` title="${esc(tip)}"`:""}><small>${WD[d.getUTCDay()]}</small><span>${String(d.getUTCDate()).padStart(2,"0")}</span>${(kind==="eve"||kind==="hol")?'<i class="dot"></i>':""}</div>`);
+  }
+  P.push(`<div class="h dh" style="grid-column:${n+2};border-left:1px solid var(--line)"></div>`);
+  P.push(`<div class="ctl">Pessoas off no dia</div>`);
+  for (let k=0; k<n; k++){
+    const c = counts[k], kind = dayKind(s+k);
+    P.push(`<div class="h ct ${kind}" style="grid-column:${k+2}" title="${esc(br(s+k))}: ${c ? esc(who[k].join(", ")) : "ninguém off"}">${c ? `<b class="${c===max?"p":"y"}">${c}</b>` : "–"}</div>`);
+  }
+  P.push(`<div class="h ct" style="grid-column:${n+2};border-left:1px solid var(--line)"></div>`);
+  // rows
+  let r = 4;
+  if (!list.length){
+    const msg = mode === "loading" ? "Carregando a escala…" : mode === "off" ? "Sem conexão com a escala. Recarregue a página." : people.length ? "Ninguém encontrado com esse filtro." : "Ninguém na escala ainda.";
+    P.push(`<div class="nm" style="grid-row:${r}"></div><div class="empty" style="grid-row:${r}">${msg}</div>`); r++;
+  }
+  for (const p of list){
+    const dd = daysOf(p), sub = (p.area ? esc(p.area) + " · " : "") + dd + (dd===1?" dia off":" dias off");
+    const ed = canEditRow(p), mine = p.own && p.id === me.id, lk = ed ? "" : " lk";
+    P.push(`<div class="nm${mine?" mine":""}" style="grid-row:${r}"><span class="av" style="background:${p.color}">${esc(initials(p.name))}</span><span class="tx"><b>${esc(p.name)}${mine?'<span class="me">você</span>':""}</b><small>${sub}</small></span><button class="kb pl${(window.DIGI&&DIGI.hasPlan(p.id))?" has":""}" data-plan="${esc(p.id)}" title="Plano de passagem de ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></button>${ed?`<button class="kb" data-edit="${esc(p.id)}" title="Editar ${esc(p.name)}">⋮</button>`:""}</div>`);
+    for (let k=0; k<n; k++) P.push(`<div class="cell ${dayKind(s+k)}${lk}" style="grid-row:${r};grid-column:${k+2}" data-p="${esc(p.id)}" data-k="${k}"></div>`);
+    P.push(`<div class="fillc" style="grid-row:${r};grid-column:${n+2}"></div>`);
+    p.periods.forEach((x, idx) => {
+      const a = toN(x.s), b = toN(x.e);
+      if (b < s || a > e) return;
+      const ca = Math.max(a,s), cb = Math.min(b,e);
+      const cls = ["bar", a<s?"cl":"", b>e?"cr":"", lk.trim()].join(" ");
+      const label = (cb-ca+1) >= 2 ? `${esc(p.name)} - off` : "off";
+      P.push(`<div class="${cls}" style="grid-row:${r};grid-column:${ca-s+2} / ${cb-s+3};background:${p.color}" data-bar="${esc(p.id)}" data-i="${idx}" title="${esc(p.name)}: ${br(a)} a ${br(b)}"><i class="hd l"></i>${label}<i class="hd r"></i></div>`);
+    });
+    r++;
+  }
+  bd.innerHTML = P.join("");
+  bd.style.gridTemplateRows = `30px 46px 30px repeat(${r-4}, var(--rh))`;
+  renderKpis(s, e, counts, max);
+  renderAreas();
+  if (document.activeElement !== $("rs")) $("rs").value = range.start;
+  if (document.activeElement !== $("re")) $("re").value = range.end;
+  const ys = dt(s).getUTCFullYear(), ye = dt(e).getUTCFullYear();
+  $("yr").textContent = ys === ye ? ys : `${ys} / ${ye}`;
+  const adm = mode === "local";
+  $("hAdd").style.display = canAdd ? "" : "none";
+  $("hAdd").textContent = adm ? "+ Adicionar Pessoa" : "+ Entrar na escala";
+  $("join").hidden = !(mode === "db" && canSelf && !joined());
+  const wt = whoText(); $("who").innerHTML = wt ? esc(wt) : `Você: <b>${esc(me.email)}</b>${auth ? ` · <a href="#" id="chPw" style="color:var(--pink)">trocar senha</a>` : ""}`;
+  const ch = $("chPw"); if (ch) ch.onclick = e => { e.preventDefault(); openChangePw(false); };
+  $("hLogin").hidden = !auth; $("hLogin").textContent = me.id ? "Sair" : "Entrar";
+  $("loginInline").hidden = !(auth && !me.id);
+  let later = false; try{ later = sessionStorage.getItem("digi-pw-later") === "1"; }catch(e){}
+  $("pwWarn").hidden = !(auth && me.id && auth.mustChangePassword() && !later);
+  $("newRow").style.display = canAdd ? "" : "none";
+  $("newRow").textContent = adm ? "+ Nova linha na equipe" : "+ Entrar na escala";
+  document.dispatchEvent(new Event("digi:people"));
+}
+function renderKpis(s, e, counts, max){
+  const marked = people.filter(p => p.periods.length).length;
+  $("k1").textContent = people.length;
+  $("k1s").textContent = `${marked} com dias marcados`;
+  const sd = dt(s), y = sd.getUTCMonth() === 11 ? sd.getUTCFullYear() : sd.getUTCFullYear() - 1;
+  const D = (m,d) => Math.round(Date.UTC(y,m,d)/DAY);
+  $("k2").textContent = overlapCount(D(11,21), D(11,24));
+  $("k3").textContent = overlapCount(D(11,28), D(11,31));
+  if (max > 0){
+    let i = counts.indexOf(max), j = i;
+    while (j+1 < counts.length && counts[j+1] === max) j++;
+    $("k4").textContent = `${max} off`;
+    $("k4s").textContent = i === j ? `em ${br(s+i)}` : `em ${br(s+i)} a ${br(s+j)}`;
+  } else { $("k4").textContent = "—"; $("k4s").textContent = "ninguém off no período"; }
+}
+function renderAreas(){
+  const sel = $("area"), areas = [...new Set(people.map(p => p.area).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">Todas as áreas</option>` + areas.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+  sel.value = areas.includes(cur) ? cur : "";
+  if (sel.value !== filterArea) filterArea = sel.value;
+  const dl = $("areasDl"); if (dl) dl.innerHTML = areas.map(a => `<option value="${esc(a)}">`).join("");
+}
+
+/* ---------- drag: cells (create) and bars (move / resize) ---------- */
+const bd = $("bd");
+function colGeom(){
+  const hs = bd.querySelectorAll(".dh");
+  const first = hs[0].getBoundingClientRect();
+  return {left:first.left, w:first.width, n:toN(range.end) - toN(range.start) + 1};
+}
+const kAt = (g, x) => Math.max(0, Math.min(g.n-1, Math.floor((x - g.left) / g.w)));
+
+bd.addEventListener("pointerdown", ev => {
+  if (ev.button !== 0) return;
+  const bar = ev.target.closest(".bar");
+  if (bar){
+    ev.preventDefault();
+    const p = people.find(x => x.id === bar.dataset.bar), idx = +bar.dataset.i;
+    if (!p) return;
+    if (!canEditRow(p)){ openPeriod(p.id, idx); return; }
+    const g = colGeom(), per = p.periods[idx];
+    const h = ev.target.closest(".hd");
+    drag = {type:"bar", el:bar, p, idx, g, mode: h ? (h.classList.contains("l") ? "l" : "r") : "m",
+      k0:kAt(g, ev.clientX), a:toN(per.s), b:toN(per.e), na:toN(per.s), nb:toN(per.e), moved:false};
+    bar.setPointerCapture && bar.setPointerCapture(ev.pointerId);
+    bar.classList.add("drag");
+    return;
+  }
+  const c = ev.target.closest(".cell");
+  if (!c) return;
+  const cp = people.find(x => x.id === c.dataset.p);
+  if (!cp || !canEditRow(cp)) return;
+  ev.preventDefault();
+  const g = colGeom();
+  drag = {type:"cell", pid:c.dataset.p, g, a:+c.dataset.k, b:+c.dataset.k};
+  paintSel();
+});
+window.addEventListener("pointermove", ev => {
+  if (!drag) return;
+  const k = kAt(drag.g, ev.clientX);
+  if (drag.type === "cell"){ if (k !== drag.b){ drag.b = k; paintSel(); } return; }
+  const s = toN(range.start), dk = k - drag.k0;
+  let na = drag.a, nb = drag.b;
+  if (drag.mode === "m"){ na = drag.a + dk; nb = drag.b + dk; }
+  else if (drag.mode === "l"){ na = Math.min(drag.a + dk, drag.b); }
+  else { nb = Math.max(drag.b + dk, drag.a); }
+  if (na === drag.na && nb === drag.nb) return;
+  drag.na = na; drag.nb = nb; drag.moved = true;
+  const e = toN(range.end), ca = Math.max(na, s), cb = Math.min(nb, e);
+  drag.el.style.gridColumn = `${ca-s+2} / ${cb-s+3}`;
+  drag.el.title = `${br(na)} a ${br(nb)}`;
+});
+window.addEventListener("pointerup", () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.type === "cell"){
+    const p = people.find(x => x.id === d.pid);
+    const s = toN(range.start), a = s + Math.min(d.a,d.b), b = s + Math.max(d.a,d.b);
+    if (p){ savePerson({...p, periods: mergePeriods([...p.periods, {s:toS(a), e:toS(b)}])}); toast(`${p.name}: off de ${br(a)} a ${br(b)}`); }
+    else render();
+    return;
+  }
+  d.el.classList.remove("drag");
+  if (!d.moved){ render(); openPeriod(d.p.id, d.idx); return; }
+  const cur = people.find(x => x.id === d.p.id) || d.p;
+  const rest = cur.periods.filter((_,i) => i !== d.idx);
+  savePerson({...cur, periods: mergePeriods([...rest, {s:toS(d.na), e:toS(d.nb)}])});
+  toast(`${d.p.name}: off de ${br(d.na)} a ${br(d.nb)}`);
+});
+window.addEventListener("pointercancel", () => { if (drag){ drag = null; render(); } });
+function paintSel(){
+  const a = Math.min(drag.a,drag.b), b = Math.max(drag.a,drag.b);
+  bd.querySelectorAll(".cell.sel").forEach(x => x.classList.remove("sel"));
+  bd.querySelectorAll(".cell").forEach(x => { if (x.dataset.p === drag.pid){ const k = +x.dataset.k; if (k>=a && k<=b) x.classList.add("sel"); } });
+}
+bd.addEventListener("click", ev => {
+  const pl = ev.target.closest("[data-plan]"); if (pl){ location.hash = "plano-" + pl.dataset.plan.replace(/[^A-Za-z0-9]/g, c => "-" + c.charCodeAt(0).toString(16) + "-"); return; }
+  const ed = ev.target.closest("[data-edit]"); if (ed){ openPerson(ed.dataset.edit); return; }
+  if (ev.target.closest("[data-add]")) openPerson(null);
+});
+
+/* ---------- modals ---------- */
+const ov = $("ov"), md = $("md");
+function closeModal(){ ov.classList.remove("on"); md.innerHTML = ""; }
+ov.addEventListener("click", e => { if (e.target === ov && !ov.dataset.lock) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !ov.dataset.lock) closeModal(); });
+function showModal(html){ md.innerHTML = html; ov.classList.add("on"); }
+
+function openPerson(id){
+  const p = id ? people.find(x => x.id === id) : null;
+  if (p && !canEditRow(p)){ toast("Só a própria pessoa edita esta linha."); return; }
+  if (!p && mode === "db"){ openJoin(); return; }
+  if (!p && mode !== "local" && mode !== "db") { toast(whoText()); return; }
+  let color = p ? p.color : PALETTE[people.length % PALETTE.length];
+  const areas = [...new Set(people.map(x => x.area).filter(Boolean))];
+  showModal(`
+    <h3>${p ? "Editar pessoa" : "Adicionar pessoa"}</h3>
+    <p class="s">${p ? "Renomeie, troque a área ou a cor, ou remova da escala." : "Depois é só clicar e arrastar na linha dela para marcar os dias off."}</p>
+    <label for="f-name">Nome</label><input type="text" id="f-name" maxlength="60" placeholder="Ex.: Mafê De Biaggi" value="${p?esc(p.name):""}">
+    <label for="f-area">Área</label><input type="text" id="f-area" maxlength="40" list="areasDl" placeholder="Ex.: Criação, Motion, CRM" value="${p?esc(p.area):""}">
+    <datalist id="areasDl">${areas.map(a => `<option value="${esc(a)}">`).join("")}</datalist>
+    <label>Cor</label>
+    <div class="sws">${PALETTE.map(c => `<button type="button" data-c="${c}" style="background:${c}" class="${c===color?"on":""}" aria-label="cor ${c}"></button>`).join("")}</div>
+    <div class="err" id="f-err"></div>
+    <div class="acts">
+      ${p ? `<button class="mb dg l" id="f-del">${p.own ? "Sair da escala" : "Remover"}</button>` : ""}
+      <button class="mb gh" id="f-cancel">Cancelar</button>
+      <button class="mb pk" id="f-ok">${p ? "Salvar" : "Adicionar"}</button>
+    </div>`);
+  const inp = $("f-name"); setTimeout(() => inp.focus(), 30);
+  md.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { color = b.dataset.c; md.querySelectorAll("[data-c]").forEach(x => x.classList.toggle("on", x===b)); });
+  $("f-cancel").onclick = closeModal;
+  const ok = () => {
+    const name = inp.value.trim(), area = $("f-area").value.trim();
+    if (!name){ $("f-err").textContent = "Coloque um nome."; return; }
+    if (p) savePerson({...p, name, area, color});
+    else {
+      let nid = slug(name) || uid(); if (people.some(x => x.id === nid)) nid = uid();
+      savePerson({id:nid, name, area, color, order: Math.max(0, ...people.map(x => x.order)) + 1, periods:[]});
+    }
+    closeModal();
+  };
+  $("f-ok").onclick = ok;
+  [inp, $("f-area")].forEach(x => x.addEventListener("keydown", e => { if (e.key === "Enter") ok(); }));
+  if (p) $("f-del").onclick = () => {
+    const b = $("f-del");
+    if (b.dataset.sure){ deletePerson(p.id); closeModal(); toast(p.own ? "Você saiu da escala (seu plano de passagem foi apagado junto)." : `${p.name} removido(a) da escala`); }
+    else { b.dataset.sure = "1"; b.textContent = "Confirmar remoção"; }
+  };
+}
+
+function openPeriod(pid, idx){
+  const p = people.find(x => x.id === pid); if (!p) return;
+  const per = p.periods[idx]; if (!per) return;
+  const ro = !canEditRow(p), dis = ro ? "disabled" : "";
+  showModal(`
+    <h3>${esc(p.name)} - off</h3>
+    <p class="s">${p.area ? esc(p.area) + " · " : ""}${toN(per.e)-toN(per.s)+1} dia(s) marcados.</p>
+    <div class="two">
+      <div><label for="f-s">De</label><input type="date" id="f-s" value="${per.s}" ${dis}></div>
+      <div><label for="f-e">Até</label><input type="date" id="f-e" value="${per.e}" ${dis}></div>
+    </div>
+    <div class="err" id="f-err"></div>
+    <div class="acts">
+      ${ro ? "" : `<button class="mb dg l" id="f-del">Apagar período</button>`}
+      <button class="mb gh" id="f-cancel">${ro?"Fechar":"Cancelar"}</button>
+      ${ro ? "" : `<button class="mb pk" id="f-ok">Salvar</button>`}
+    </div>`);
+  $("f-cancel").onclick = closeModal;
+  if (ro) return;
+  $("f-ok").onclick = () => {
+    const s = $("f-s").value, e = $("f-e").value;
+    if (!isDate(s) || !isDate(e)){ $("f-err").textContent = "Preencha as duas datas."; return; }
+    if (toN(e) < toN(s)){ $("f-err").textContent = "A data final precisa ser depois da inicial."; return; }
+    const rest = p.periods.filter((_,i) => i !== idx);
+    savePerson({...p, periods: mergePeriods([...rest, {s, e}])}); closeModal();
+  };
+  $("f-del").onclick = () => { savePerson({...p, periods: p.periods.filter((_,i) => i !== idx)}); closeModal(); toast("Período apagado"); };
+}
+
+/* ---------- toolbar & header actions ---------- */
+$("hAdd").onclick = () => openPerson(null);
+$("newRow").onclick = () => openPerson(null);
+$("zi").onclick = () => { cw = Math.min(80, cw + 6); render(); };
+$("zo").onclick = () => { cw = Math.max(26, cw - 6); render(); };
+$("q").addEventListener("input", e => { filterQ = e.target.value; render(); });
+$("area").addEventListener("change", e => { filterArea = e.target.value; render(); });
+
+function setRange(s, e){
+  if (!isDate(s) || !isDate(e)) return;
+  if (toN(e) < toN(s)){ toast("A data final precisa ser depois da inicial."); render(); return; }
+  if (toN(e) - toN(s) > 119){ toast("Período máximo: 120 dias."); render(); return; }
+  if (s === range.start && e === range.end) return;
+  range = {start:s, end:e}; saveRange();
+}
+$("rs").addEventListener("change", () => setRange($("rs").value, $("re").value));
+$("re").addEventListener("change", () => setRange($("rs").value, $("re").value));
+document.querySelectorAll("[data-sh]").forEach(b => b.onclick = () => {
+  const [w, d] = b.dataset.sh.split(":"); const st = toN(range.start), en = toN(range.end);
+  if (w === "s") setRange(toS(st + +d), range.end); else setRange(range.start, toS(en + +d));
+});
+$("preset").addEventListener("change", e => {
+  const v = e.target.value; e.target.value = ""; if (!v) return;
+  const sd = dt(toN(range.start)), y = sd.getUTCMonth() === 11 ? sd.getUTCFullYear() : sd.getUTCFullYear() - 1;
+  const S = (yy,m,d) => toS(Math.round(Date.UTC(yy,m,d)/DAY));
+  const map = {natal:[S(y,11,21),S(y,11,24)], ano:[S(y,11,28),S(y,11,31)], rec:[S(y,11,18),S(y+1,0,5)], amp:[S(y,11,14),S(y+1,0,10)]};
+  setRange(...map[v]);
+});
+
+/* print */
+$("hPrint").onclick = async () => {
+  if (downloads){
+    const css = document.querySelector("style").textContent;
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Escala de Recessos · digi</title><style>${css}
+      .scroller{max-height:none;overflow:visible}.h,.nm,.corner,.ctl{position:static!important}.top .acts,.hint,.tools,.nbtn,.plus,.kb,.join{display:none!important}</style></head>
+      <body>${document.querySelector("header").outerHTML}<main class="container">${document.querySelector(".kpis").outerHTML}<section class="panel"><div class="scroller">${bd.outerHTML}</div>${document.querySelector(".legend").outerHTML}</section>
+      <div class="foot">Gerado em ${esc(new Date().toLocaleString("pt-BR"))} · Abra este arquivo no navegador e use Imprimir → Salvar como PDF</div></main>
+      <script>window.addEventListener("load",function(){setTimeout(function(){window.print()},400)})<\/script></body></html>`;
+    try{ await downloads.save({filename:`escala-recesso-${range.start}.html`, data:html}); toast("Abra o arquivo baixado para imprimir ou salvar em PDF"); return; }catch(e){}
+  }
+  try{ window.print(); }catch(e){ toast("Use Ctrl+P para imprimir."); }
+};
+
+let tt; function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2800); }
+function setStatus(cls, txt){ const s = $("st"); s.className = "status " + cls; s.querySelector("span").textContent = txt; }
+
+/* ---------- ponte com a Passagem de trabalho (planos.js) ---------- */
+const bridge = window.DIGI = window.DIGI || {};
+Object.assign(bridge, { people: () => sorted(), db: () => db, downloads: () => downloads, mode: () => mode, readOnly: () => readOnly,
+  toast, showModal, closeModal, ready: false, hasPlan: bridge.hasPlan || (() => false), rerender: () => render(),
+  me: () => me, canSelf: () => mode === "local" || (mode === "db" && canSelf), isAdmin: () => false, joined, recs: () => recs, user: () => userNs,
+  login: () => openLogin(),
+  whoText, openJoin, writeDoc,
+  /* salva campos do SEU documento (recessos/{seuId}); ninguém mais consegue escrever nele */
+  saveMine: (fields) => {
+    if (!joined()) return Promise.reject(new Error("not joined"));
+    const prev = recs[me.id]; recs[me.id] = Object.assign({}, prev, JSON.parse(JSON.stringify(fields)));
+    return writeDoc("recessos/"+me.id, fields, "update").catch(e => { recs[me.id] = prev; throw e; });
+  } });
+const ready = () => { bridge.ready = true; document.dispatchEvent(new Event("digi:ready")); };
+
+/* ---------- entrar / sair (só no GitHub Pages, com Supabase) ---------- */
+let lastPw = "";
+function openLogin(){
+  if (!auth){ toast(whoText()); return; }
+  if (me.id){ auth.logout(); return; }
+  showModal(`
+    <h3>Entrar na Escala de Recessos</h3>
+    <p class="s">Use seu e-mail @digi.ag. No primeiro acesso, use a senha padrão que a equipe recebeu (depois, se quiser, você troca).</p>
+    <label for="f-mail">E-mail @digi.ag</label><input type="text" id="f-mail" inputmode="email" autocomplete="username" placeholder="nome@digi.ag">
+    <label for="f-pw">Senha</label><input type="password" id="f-pw" autocomplete="current-password">
+    <div class="err" id="f-err"></div>
+    <p class="s" style="margin:6px 0 0;font-size:11.5px">Esqueceu a senha? Peça a quem administra a escala para voltar à senha padrão.</p>
+    ${auth.google ? `<button class="mb gh" id="f-g" style="width:100%;margin-top:12px">Entrar com Google (@digi.ag)</button>` : ""}
+    <div class="acts"><button class="mb gh" id="f-cancel">Cancelar</button><button class="mb pk" id="f-ok">Entrar</button></div>`);
+  $("f-cancel").onclick = closeModal;
+  if (auth.google) $("f-g").onclick = () => auth.withGoogle().catch(() => { $("f-err").textContent = "Não foi possível abrir o login do Google."; });
+  const go = async () => {
+    const em = $("f-mail").value.trim().toLowerCase(), pw = $("f-pw").value;
+    if (!DOMAIN.test(em)){ $("f-err").textContent = "Use seu e-mail @digi.ag."; return; }
+    if (!pw){ $("f-err").textContent = "Digite a senha."; return; }
+    $("f-ok").disabled = true; $("f-err").textContent = "Entrando…";
+    try{ lastPw = pw; await auth.loginWithPassword(em, pw); /* a página recarrega sozinha */ }
+    catch(e){ $("f-ok").disabled = false; $("f-err").textContent = e.code === "senha" ? "E-mail ou senha incorretos." : e.code === "conta" ? "Não foi possível liberar o acesso para este e-mail." : "Não foi possível entrar agora. Tente de novo."; }
+  };
+  $("f-ok").onclick = go;
+  [$("f-mail"), $("f-pw")].forEach(x => x.addEventListener("keydown", e => { if (e.key === "Enter") go(); }));
+  setTimeout(() => $("f-mail").focus(), 30);
+}
+/* troca de senha: sempre opcional (aviso enquanto usar a senha padrão) */
+function openChangePw(){
+  if (!auth || !me.id) return;
+  showModal(`
+    <h3>Trocar senha</h3>
+    <p class="s">${auth.mustChangePassword() ? "Você está usando a senha padrão da equipe. Crie uma senha só sua para que ninguém mais altere o seu recesso." : "Escolha uma nova senha."}</p>
+    <label for="f-p1">Nova senha (mínimo 8 caracteres)</label><input type="password" id="f-p1" autocomplete="new-password">
+    <label for="f-p2">Repita a nova senha</label><input type="password" id="f-p2" autocomplete="new-password">
+    <div class="err" id="f-err"></div>
+    <div class="acts"><button class="mb gh" id="f-cancel">Agora não</button><button class="mb pk" id="f-ok">Salvar senha</button></div>`);
+  $("f-cancel").onclick = closeModal;
+  const go = async () => {
+    const a = $("f-p1").value, b = $("f-p2").value;
+    if (a.length < 8){ $("f-err").textContent = "Use pelo menos 8 caracteres."; return; }
+    if (a !== b){ $("f-err").textContent = "As duas senhas não são iguais."; return; }
+    if (auth.mustChangePassword() && lastPw && a === lastPw){ $("f-err").textContent = "Escolha uma senha diferente da senha padrão."; return; }
+    $("f-ok").disabled = true; $("f-err").textContent = "Salvando…";
+    try{ await auth.changePassword(a); closeModal(); render(); toast("Senha trocada."); }
+    catch(e){ $("f-ok").disabled = false; $("f-err").textContent = e.code === "igual" ? "Escolha uma senha diferente da senha padrão." : e.code === "fraca" ? "Senha fraca demais. Use letras e números." : "Não foi possível salvar a senha. Tente de novo."; }
+  };
+  $("f-ok").onclick = go;
+  [$("f-p1"), $("f-p2")].forEach(x => x.addEventListener("keydown", e => { if (e.key === "Enter") go(); }));
+  setTimeout(() => $("f-p1").focus(), 30);
+}
+$("hLogin").onclick = openLogin;
+$("pwNow").onclick = () => openChangePw();
+$("pwLater").onclick = () => { try{ sessionStorage.setItem("digi-pw-later", "1"); }catch(e){} $("pwWarn").hidden = true; };
+$("loginInline").onclick = openLogin;
+
+/* ---------- boot ---------- */
+$("joinBtn").onclick = () => openJoin();
+render();
+(async () => {
+  const CFG = window.RECESSO_CONFIG || {};
+  if (window.claude && window.claude.use){
+    /* dentro do Claude: banco e login do próprio Claude */
+    const use = n => window.claude.use(n).catch(() => null);
+    db = await use("db");
+    downloads = await use("downloads");
+    userNs = await use("user");
+  } else if (CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY){
+    /* GitHub Pages: banco e login no Supabase (config.js) */
+    try{
+      await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "vendor/supabase.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+      const b = await window.DIGI_SUPABASE(CFG);
+      db = b.db; userNs = b.user; auth = b.auth;
+    }catch(e){ db = null; }
+  } else {
+    /* arquivo aberto direto, sem configuração: modo local explícito */
+    mode = "local"; loadLocal(); merge(); setStatus("local", "Arquivo local — salvo só neste navegador"); render(); ready(); return;
+  }
+  /* sem banco NÃO cai mais em "modo local" escondido: avisa e não deixa editar */
+  if (!db){ mode = "off"; setStatus("err", "Sem conexão com a escala — nada é salvo. Recarregue a página."); render(); ready(); return; }
+  if (userNs){
+    try{ const m = await userNs.me(); me = {id:m.id || null, email:m.email || null}; }catch(e){}
+  }
+  canSelf = !!me.id && DOMAIN.test(me.email || "");
+  readOnly = !canSelf;
+  mode = "db";
+  let gotP = false, gotR = false;
+  const timer = setTimeout(() => { if (!(gotP && gotR)) setStatus("err", "Sem resposta do banco — a escala pode estar desatualizada"); }, 10000);
+  const settle = (fromCache) => {
+    if (!fromCache && gotP && gotR){ clearTimeout(timer); if (!inflight) setStatus("ok", "Escala compartilhada atualizada"); }
+    merge(); render();
+  };
+  db.collection("people").onSnapshot(snap => {
+    legacy = snap.docs.filter(d => d.exists).map(d => cleanPerson(d.id, d.data()));
+    if (!snap.metadata.fromCache) gotP = true;
+    settle(snap.metadata.fromCache);
+  }, () => { clearTimeout(timer); setStatus("err", "Não foi possível carregar a escala"); render(); });
+  db.collection("recessos").onSnapshot(snap => {
+    const next = {}; snap.docs.forEach(d => { if (d.exists){ const v = d.data(); if (v && typeof v === "object") next[d.id] = v; } });
+    recs = next;
+    if (!snap.metadata.fromCache) gotR = true;
+    settle(snap.metadata.fromCache);
+  }, () => { clearTimeout(timer); setStatus("err", "Não foi possível carregar a escala"); render(); });
+  db.doc("settings/range").onSnapshot(d => {
+    if (d.exists){ const v = d.data(); if (isDate(v.start) && isDate(v.end) && toN(v.end) >= toN(v.start)) range = {start:v.start, end:v.end}; }
+    render();
+  }, () => {});
+  ready();
+})();
+})();
+</script>
+<script src="planos.js"></script>
+</body>
+</html>
