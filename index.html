@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Escala de Recessos · digi</title>
-<meta name="description" content="Quem sai, quando volta e quem cobre: a escala do recesso de fim de ano da equipe digi, com o handoff de cada pessoa. Todos veem; cada um edita o seu com o e-mail @digi.ag.">
+<title>Escala de Recessos · Digi</title>
+<meta name="description" content="Quem sai, quando volta e quem cobre: a escala do recesso de fim de ano da equipe Digi, com o handoff de cada pessoa. Todos veem; cada um edita o seu com o e-mail @digi.ag.">
 <meta name="theme-color" content="#1B1B1B">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <script>
-/* favicon animado: o rostinho da digi olha para os lados (Chrome, Edge, Firefox; Safari mostra o estático) */
+/* favicon animado: o rostinho da Digi olha para os lados (Chrome, Edge, Firefox; Safari mostra o estático) */
 (function(){
   try{ if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; }catch(e){}
   var S = 64, cv = document.createElement("canvas"); cv.width = cv.height = S;
@@ -30,17 +30,17 @@
 })();
 </script>
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="digi">
+<meta property="og:site_name" content="Digi">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:url" content="https://digicriacao.github.io/recessos/">
-<meta property="og:title" content="Escala de Recessos · digi">
+<meta property="og:title" content="Escala de Recessos · Digi">
 <meta property="og:description" content="Quem sai, quando volta e quem cobre. A escala do recesso de fim de ano e o handoff de cada pessoa da equipe, num lugar só.">
 <meta property="og:image" content="https://digicriacao.github.io/recessos/assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Escala de Recessos da digi: calendário com os dias off da equipe">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Escala de Recessos · digi">
+<meta name="twitter:title" content="Escala de Recessos · Digi">
 <meta name="twitter:description" content="Quem sai, quando volta e quem cobre. A escala do recesso de fim de ano e o handoff da equipe, num lugar só.">
 <meta name="twitter:image" content="https://digicriacao.github.io/recessos/assets/og-image.png">
 <link rel="stylesheet" href="planos.css">
@@ -250,6 +250,7 @@ button,input,select{font-family:inherit;color:inherit}
 .cdw.on{background:var(--ink-2);border-color:var(--ink-2);color:#fff}.cdw.on b{color:#FF6FA6}
 .cdw.past{background:var(--weekend);border-color:var(--line);color:var(--muted)}
 .cdw .mb{padding:8px 12px;font-size:12px}
+.cdw .cdb{display:flex;gap:6px;flex-wrap:wrap}
 .sws{display:flex;flex-wrap:wrap;gap:8px}
 .sws button{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
 .sws button.on{box-shadow:0 0 0 2px var(--ink)}
@@ -286,7 +287,7 @@ button,input,select{font-family:inherit;color:inherit}
   <div class="arc"></div>
   <div class="wm">dgdgdg</div>
   <div class="container">
-    <div class="logo"><img class="lg" src="assets/digi-logo.png" alt="digi" width="86" height="48"><span class="t"><span>Inspire o</span><b>Extraordinário</b></span></div>
+    <div class="logo"><img class="lg" src="assets/digi-logo.png" alt="Digi" width="86" height="48"><span class="t"><span>Inspire o</span><b>Extraordinário</b></span></div>
     <div class="vdiv"></div>
     <div class="ttl">
       <h1>Escala de Recessos <span class="yr" id="yr">2026 / 2027</span></h1>
@@ -380,7 +381,7 @@ button,input,select{font-family:inherit;color:inherit}
   </div>
   <div id="vPassagem" hidden></div>
 
-  <div class="foot">Escala de Recessos · <b>digi</b> — Inspire o Extraordinário</div>
+  <div class="foot">Escala de Recessos · <b>Digi</b> — Inspire o Extraordinário</div>
 </main>
 
 <div class="ov" id="ov"><div class="md" id="md"></div></div>
@@ -855,7 +856,7 @@ function openPeriod(pid, idx){
   showModal(`
     <h3>${esc(p.name)} - off</h3>
     <p class="s">${p.area ? esc(p.area) + " · " : ""}${toN(per.e)-toN(per.s)+1} dia(s) marcados · volta em ${br(backDay(z))}</p>
-    <div class="cdw${cls}"><span>${cd}</span><button class="mb gh" id="f-plan">${hasPlan ? "Ver handoff" : "Ver handoff (ainda vazio)"}</button></div>
+    <div class="cdw${cls}"><span>${cd}</span><span class="cdb"><button class="mb gh" id="f-plan">${hasPlan ? "Ver perfil e handoff" : "Ver perfil"}</button><button class="mb gh" id="f-share" title="Copiar o link do perfil">Compartilhar</button></span></div>
     <div class="two">
       <div><label for="f-s">Começo do recesso</label><input type="date" id="f-s" value="${per.s}" ${dis}></div>
       <div><label for="f-e">Fim do recesso</label><input type="date" id="f-e" value="${per.e}" ${dis}></div>
@@ -869,6 +870,11 @@ function openPeriod(pid, idx){
     </div>`);
   $("f-cancel").onclick = closeModal;
   $("f-plan").onclick = () => { closeModal(); location.hash = planHash; };
+  $("f-share").onclick = async () => {
+    const url = location.origin + location.pathname + "#" + planHash;
+    try{ await navigator.clipboard.writeText(url); toast("Link do perfil copiado! É só colar no chat."); }
+    catch(e){ const i = document.createElement("input"); i.value = url; md.appendChild(i); i.select(); toast("Selecionado — use Ctrl+C"); }
+  };
   if (ro) return;
   $("f-ok").onclick = () => {
     const s = $("f-s").value, e = $("f-e").value;
@@ -918,7 +924,7 @@ $("preset").addEventListener("change", e => {
 $("hPrint").onclick = async () => {
   if (downloads){
     const css = document.querySelector("style").textContent;
-    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Escala de Recessos · digi</title><style>${css}
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Escala de Recessos · Digi</title><style>${css}
       .scroller{max-height:none;overflow:visible}.h,.nm,.corner,.ctl{position:static!important}.top .acts,.hint,.tools,.nbtn,.plus,.kb,.join,.sctop,.tabs{display:none!important}</style></head>
       <body>${document.querySelector("header").outerHTML}<main class="container">${document.querySelector(".resumo").outerHTML}<section class="panel"><div class="scroller">${bd.outerHTML}</div>${document.querySelector(".legend").outerHTML}</section>
       <div class="foot">Gerado em ${esc(new Date().toLocaleString("pt-BR"))} · Abra este arquivo no navegador e use Imprimir → Salvar como PDF</div></main>

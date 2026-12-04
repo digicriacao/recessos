@@ -196,7 +196,7 @@
     let txt = `Olá! Estou de recesso ${f.periods.length ? "de " + periodText(f) : "[marque seus dias na escala]"}, com retorno em ${fmt(volta)}.\n\n`;
     if (subs.length) { txt += "Enquanto isso, quem pode ajudar:\n"; subs.forEach((s) => { txt += `• ${s.nome}${s.cobre ? " — " + s.cobre : ""}${s.contato ? " (" + s.contato + ")" : ""}\n`; }); txt += "\n"; }
     if (p.emergencia && p.emergencia.regra === "nunca") txt += "Não vou acompanhar mensagens neste período.\n\n";
-    txt += `Respondo sua mensagem assim que voltar.\nObrigado!\n${f.nome}${p.cargo ? "\n" + p.cargo : ""} · digi`;
+    txt += `Respondo sua mensagem assim que voltar.\nObrigado!\n${f.nome}${p.cargo ? "\n" + p.cargo : ""} · Digi`;
     return txt;
   }
 
@@ -282,6 +282,7 @@
     if (isEscala) { current = null; return; }
     if (!loaded) { view.innerHTML = `<div class="pv-empty">Carregando os planos…</div>`; return; }
     const y = soft ? window.scrollY : 0;
+    if (h.name !== "plano") document.title = "Escala de Recessos · Digi";
     if (h.name === "passagem") renderHome();
     else if (h.name === "ajuda") renderHelp();
     else if (h.name === "admin") renderAdmin();
@@ -563,11 +564,29 @@
   function rerenderStep() { const body = document.getElementById("pvBody"); if (body && current) body.innerHTML = stepBody(Object.assign(ficha(current.id), { plano: current }), curStep()); refreshScore(); }
 
   /* ---------------- VISUALIZAÇÃO ---------------- */
+  /* perfil compartilhável: link direto para a página da pessoa */
+  const profileUrl = (id) => location.origin + location.pathname + "#plano-" + hid(id);
+  async function shareProfile(id) {
+    const f = ficha(id), url = profileUrl(id);
+    const text = `${f.nome} · recesso ${f.periods.length ? periodText(f) : "(sem dias marcados)"} · handoff na Escala de Recessos da Digi`;
+    if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) { try { await navigator.share({ title: `${f.nome} · Escala de Recessos`, text, url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+    copy(url, "Link do perfil copiado! É só colar no chat.");
+  }
+  function countdown(f) {
+    if (!f.periods.length) return "";
+    const t = today(), dd = (n) => (n === 1 ? "1 dia" : n + " dias");
+    const now = f.periods.find((x) => parseDate(x.s) <= t && t <= parseDate(x.e));
+    if (now) { const n = daysBetween(t, parseDate(now.e)); return n === 0 ? "Em recesso · hoje é o último dia" : `Em recesso · acaba em ${dd(n)}`; }
+    const next = f.periods.find((x) => parseDate(x.s) > t);
+    if (next) { const n = daysBetween(t, parseDate(next.s)); return n === 1 ? "Recesso começa amanhã" : `Recesso começa em ${dd(n)}`; }
+    return `Recesso encerrado há ${dd(daysBetween(parseDate(f.periods[f.periods.length - 1].e), t))}`;
+  }
   function renderView(id) {
     const f = ficha(id);
     if (!f.pessoa && !f.plano) { view.innerHTML = `<div class="pv-empty">Pessoa não encontrada. <a href="#handoff" style="color:var(--pink)">Voltar ao Handoff</a></div>`; return; }
     current = f.plano ? JSON.parse(JSON.stringify(f.plano)) : null;
     view.innerHTML = viewHTML(f, true);
+    document.title = `${f.nome} · Escala de Recessos · Digi`;
     resolveNames();
   }
   function viewHTML(f, interactive) {
@@ -575,7 +594,12 @@
     const nome = firstName(f.nome);
     if (!p) return `<div class="pv-hero"><span class="pv-av lg" style="background:${esc(f.cor)}">${esc(initials(f.nome))}</span>
       <div><h1>${esc(f.nome)}</h1><p>${esc(f.area || "")}${f.inicio ? (f.area ? " · " : "") + "off " + esc(periodText(f)) : ""}</p></div>
-      <div class="pv-row">${canEd ? `<a class="pv-btn pk" href="#editar-${hid(f.id)}-1">Criar meu plano de handoff</a>` : ""}<a class="pv-btn gh" href="#handoff">← Handoff</a></div></div>
+      <div class="pv-row pv-noprint">${canEd ? `<a class="pv-btn pk" href="#editar-${hid(f.id)}-1">Criar meu plano de handoff</a>` : ""}<button class="pv-btn gh" data-act="share">Compartilhar perfil</button><a class="pv-btn tx" href="#handoff">← Handoff</a></div></div>
+      ${f.periods.length ? `<section class="kpis">
+        ${kpi("cal", false, "Período do recesso", `${fmtShort(f.inicio)} → ${fmtShort(f.fim)}`, f.periods.length > 1 ? esc(periodText(f)) : "")}
+        ${kpi("out", true, "Volta em", fmtShort(nextBusinessDay(f.fim)), "próximo dia útil")}
+        ${kpi("check", false, "Contagem", esc(countdown(f).replace(/^Recesso /, "").replace(/^Em recesso · /, "")), esc(countdown(f).startsWith("Em recesso") ? "em recesso agora" : ""))}
+      </section>` : ""}
       <div class="pv-empty" style="margin-top:14px">${!local() && f.pessoa && !f.pessoa.own ? `${esc(nome)} ainda não entrou na escala com o e-mail @digi.ag. Só a própria pessoa pode criar o plano.` : `${esc(nome)} ainda não fez o plano de handoff.`}</div>`;
     const i = parseDate(f.inicio);
     const volta = p.retorno || nextBusinessDay(f.fim);
@@ -596,9 +620,10 @@
     return `
     <div class="pv-hero ${st.id === "agora" ? "agora" : ""}">
       <span class="pv-av lg" style="background:${esc(f.cor)}">${esc(initials(f.nome))}</span>
-      <div><span class="pv-tag ${st.id}">${st.label}</span><h1 style="margin-top:6px">${head}</h1><p>${esc([f.nome, p.cargo, f.area].filter(Boolean).join(" · "))}</p></div>
+      <div><span class="pv-tag ${st.id}">${st.label}</span><h1 style="margin-top:6px">${head}</h1><p>${esc([f.nome, p.cargo, f.area].filter(Boolean).join(" · "))}${countdown(f) ? " · " + esc(countdown(f)) : ""}</p></div>
       <div class="pv-row pv-noprint">
         ${interactive && canEd ? `<a class="pv-btn pk" href="#editar-${hid(f.id)}-1">Editar meu plano</a>` : ""}
+        <button class="pv-btn gh" data-act="share">Compartilhar perfil</button>
         <button class="pv-btn gh" data-act="resumo">Copiar resumo</button>
         <button class="pv-btn gh" data-act="print">PDF / Imprimir</button>
         <a class="pv-btn tx" href="#handoff">← Handoff</a>
@@ -708,7 +733,7 @@
       <div class="pv-hero">
         <span class="pv-av lg" style="background:${esc(p.color)}">${esc(initials(p.name))}</span>
         <div><h1>Olá, ${esc(firstName(p.name))}</h1><p>${esc([p.area, me.email].filter(Boolean).join(" · "))}</p></div>
-        <div class="pv-row"><button class="pv-btn gh" data-act="meEdit">Nome, área e cor</button>${D.hasAuth() ? `<button class="pv-btn gh" data-act="mePw">Trocar senha</button>` : ""}</div>
+        <div class="pv-row"><button class="pv-btn pk" data-act="share">Compartilhar meu perfil</button><button class="pv-btn gh" data-act="meEdit">Nome, área e cor</button>${D.hasAuth() ? `<button class="pv-btn gh" data-act="mePw">Trocar senha</button>` : ""}</div>
       </div>
       <section class="kpis">
         ${kpi("cal", false, "Meus dias off", days, p.periods.length ? esc(periodText(f)) : "nenhum dia marcado")}
@@ -875,6 +900,7 @@
     switch (b.dataset.act) {
       case "pick": pickPerson(); break;
       case "login": D.login(); break;
+      case "share": { const h = hash(); shareProfile(h.name === "plano" || h.name === "editar" ? h.id : D.me().id); break; }
       case "adRange": {
         const a = document.getElementById("adS").value, z = document.getElementById("adE").value;
         if (!a || !z || z < a) { toast("Confira as datas: o fim precisa ser depois do início."); return; }
