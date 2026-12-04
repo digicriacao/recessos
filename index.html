@@ -91,6 +91,24 @@ button,input,select{font-family:inherit;color:inherit}
 
 /* ---------- KPIs ---------- */
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 12px}
+/* resumo do recesso de fim de ano */
+.resumo{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr);background:#fff;border-radius:16px;margin:18px 0 12px;box-shadow:0 1px 2px rgba(20,20,40,.04);overflow:hidden}
+.resumo .rh{background:linear-gradient(135deg,#1B1B1B,#2D2D2D);color:#fff;padding:18px 20px;position:relative;overflow:hidden}
+.resumo .rh::after{content:"";position:absolute;right:-30px;bottom:-40px;width:120px;height:120px;border-radius:50%;border:1px solid rgba(255,0,102,.35)}
+.resumo .rtag{display:inline-flex;align-items:center;gap:6px;background:var(--pink);color:#fff;font-size:10.5px;font-weight:700;border-radius:999px;padding:4px 10px}
+.resumo .rtag b{font-weight:800}
+.resumo h2{margin:10px 0 4px;font-size:19px;font-weight:700;letter-spacing:-.01em}
+.resumo .rh p{margin:0;font-size:11.5px;color:#CFCFCF;line-height:1.6}
+.resumo .rd{display:inline-flex;align-items:center;gap:5px;margin-right:10px;white-space:nowrap}
+.resumo .rd i{width:8px;height:8px;border-radius:50%}
+.resumo .rd .d1{background:var(--eve-dot)}.resumo .rd .d2{background:var(--pink)}
+.resumo .rs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.resumo .ri{padding:16px 18px;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
+.resumo .ri small{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);line-height:1.35}
+.resumo .ri small span{display:block;font-weight:600;color:var(--muted);letter-spacing:0;text-transform:none;font-size:11px}
+.resumo .ri b{font-size:30px;font-weight:800;line-height:1.1;color:var(--ink);letter-spacing:-.02em}
+.resumo .ri em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.resumo .ri.hl{background:var(--pink-tint)}.resumo .ri.hl b{color:var(--pink)}
 .kpi{background:#fff;border-radius:14px;padding:15px 18px;display:flex;gap:14px;align-items:center;box-shadow:0 1px 2px rgba(20,20,40,.04)}
 .kpi .ic{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center}
 .kpi .ic.lt{background:var(--pink-soft);color:var(--pink)}
@@ -101,14 +119,25 @@ button,input,select{font-family:inherit;color:inherit}
 .kpi .s{font-size:11.5px;color:var(--muted);margin-top:1px}
 
 /* ---------- HINT ---------- */
-.hint{background:#fff;border:1px solid #FBD0E1;border-left:4px solid var(--pink);border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-3);margin-bottom:12px}
+.hint{background:#fff;border:1px solid #FBD0E1;border-left:4px solid var(--pink);border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-3);margin-bottom:12px}
+.hint .tips{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;min-width:0}
+.hint .hr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
+.who{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.who .chip{display:inline-flex;align-items:center;gap:7px;background:var(--bg);border-radius:999px;padding:3px 10px 3px 3px;font-weight:600;color:var(--ink);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who .chip i{width:22px;height:22px;border-radius:50%;background:var(--pink);color:#fff;font-style:normal;font-size:9.5px;font-weight:700;display:grid;place-items:center}
+.who .adm{background:var(--ink-2);color:#fff;border-radius:999px;font-size:9.5px;font-weight:700;padding:2px 8px;text-decoration:none;letter-spacing:.03em}
+.who .lk{color:var(--ink-3);text-decoration:underline;text-underline-offset:2px}
+.who .lk:hover{color:var(--pink)}
+.who .msg{color:var(--ink-3)}
+.obtn.pk{background:var(--pink);color:#fff;border-color:var(--pink)}.obtn.pk:hover{background:var(--pink-deep)}
 .hint .st{display:flex;align-items:center;gap:7px}
 .hint .n{width:18px;height:18px;border-radius:50%;background:var(--pink);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;flex:none}
 .hint b{color:var(--ink);font-weight:700}
 .obtn{background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:11.5px;white-space:nowrap;font-weight:600;cursor:pointer;color:var(--ink)}
 .obtn:hover{border-color:var(--ink-3)}
 .obtn[hidden]{display:none}
-.status{margin-left:auto;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:6px;color:var(--muted)}
+.status{font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;color:var(--muted);background:var(--bg);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.status.ok{background:#E9F8F1}.status.err{background:var(--pink-tint)}.status.local{background:var(--eve)}
 .status i{width:7px;height:7px;border-radius:50%;background:var(--muted-2)}
 .status.ok{color:var(--green)}.status.ok i{background:var(--green)}
 .status.local{color:#D08A0E}.status.local i{background:var(--eve-dot)}
@@ -134,13 +163,13 @@ button,input,select{font-family:inherit;color:inherit}
 .ibtn:hover{border-color:var(--ink-3)}
 
 /* ---------- BOARD ---------- */
-.scroller{overflow-x:auto;position:relative}
-.sctop{overflow-x:auto;overflow-y:hidden;height:14px;border-bottom:1px solid var(--line)}
+.scroller{overflow-x:scroll;position:relative;scrollbar-width:auto;scrollbar-color:#C9CDD6 #F1F2F6}
+.sctop{overflow-x:scroll;overflow-y:hidden;height:16px;border-bottom:1px solid var(--line);scrollbar-width:auto;scrollbar-color:#C9CDD6 #F1F2F6}
 .sctop>div{height:1px}
-.sctop.off{display:none}
-.scroller::-webkit-scrollbar,.sctop::-webkit-scrollbar{height:10px}
-.scroller::-webkit-scrollbar-thumb,.sctop::-webkit-scrollbar-thumb{background:#D5D8E0;border-radius:999px}
-.scroller::-webkit-scrollbar-track,.sctop::-webkit-scrollbar-track{background:#F7F8FA}
+.scroller::-webkit-scrollbar,.sctop::-webkit-scrollbar{height:12px;-webkit-appearance:none}
+.scroller::-webkit-scrollbar-thumb,.sctop::-webkit-scrollbar-thumb{background:#C9CDD6;border-radius:999px;border:3px solid #F1F2F6}
+.scroller::-webkit-scrollbar-thumb:hover,.sctop::-webkit-scrollbar-thumb:hover{background:var(--pink)}
+.scroller::-webkit-scrollbar-track,.sctop::-webkit-scrollbar-track{background:#F1F2F6}
 .board{display:grid;position:relative;user-select:none;-webkit-user-select:none;min-width:100%}
 .h{position:sticky;z-index:5;background:#fff}
 .mo{grid-row:1;top:0;height:30px;font-size:11.5px;font-weight:700;color:var(--ink-2);display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line);border-left:1px solid var(--line);background:#F9FAFB}
@@ -216,6 +245,11 @@ button,input,select{font-family:inherit;color:inherit}
 .md textarea{min-height:140px;font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
 .md input:focus,.md textarea:focus{outline:2px solid var(--pink);outline-offset:-1px;border-color:transparent}
 .md .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cdw{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--pink-tint);border:1px solid #FBC9DC;border-radius:12px;padding:10px 12px;margin:0 0 6px;font-size:13px;color:var(--ink-2)}
+.cdw b{color:var(--pink)}
+.cdw.on{background:var(--ink-2);border-color:var(--ink-2);color:#fff}.cdw.on b{color:#FF6FA6}
+.cdw.past{background:var(--weekend);border-color:var(--line);color:var(--muted)}
+.cdw .mb{padding:8px 12px;font-size:12px}
 .sws{display:flex;flex-wrap:wrap;gap:8px}
 .sws button{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
 .sws button.on{box-shadow:0 0 0 2px var(--ink)}
@@ -229,7 +263,8 @@ button,input,select{font-family:inherit;color:inherit}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:12.5px;opacity:0;transition:.25s;pointer-events:none;z-index:60}
 .toast.on{opacity:1;transform:translateX(-50%)}
 
-@media (max-width:980px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:980px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.resumo{grid-template-columns:1fr}.resumo .rs{grid-template-columns:repeat(3,minmax(0,1fr))}.resumo .ri{border-top:1px solid var(--line)}}
+@media (max-width:560px){.resumo .rs{grid-template-columns:repeat(2,minmax(0,1fr))}.resumo .ri.hl{grid-column:1/-1}}
 @media (max-width:640px){
   .container{padding:0 12px}.kpis{grid-template-columns:1fr}
   :root{--name-w:170px}.vdiv{display:none}.top .acts{margin-left:0}
@@ -274,25 +309,33 @@ button,input,select{font-family:inherit;color:inherit}
     <a href="#admin" data-tab="admin" id="tabAdmin" hidden>Admin</a>
   </nav>
   <div id="vEscala">
-  <section class="kpis">
-    <div class="kpi"><div class="ic lt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div>
-      <div><div class="l">Pessoas na escala</div><div class="v" id="k1">—</div><div class="s" id="k1s">&nbsp;</div></div></div>
-    <div class="kpi"><div class="ic dk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></div>
-      <div><div class="l" id="k2l">Semana Natal (21–24/12)</div><div class="v" id="k2">—</div><div class="s">pessoas em recesso</div></div></div>
-    <div class="kpi"><div class="ic lt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></div>
-      <div><div class="l" id="k3l">Semana Ano Novo (28–31/12)</div><div class="v" id="k3">—</div><div class="s">pessoas em recesso</div></div></div>
-    <div class="kpi"><div class="ic dk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-      <div><div class="l">Pico de ausências</div><div class="v" id="k4">—</div><div class="s" id="k4s">&nbsp;</div></div></div>
+  <section class="resumo" aria-labelledby="rsT">
+    <div class="rh">
+      <span class="rtag">🎄 Fim de ano <b id="ryr">2026/2027</b></span>
+      <h2 id="rsT">Resumo do recesso</h2>
+      <p>Contagem ao vivo da escala, para o recesso de fim de ano.<br><span class="rd"><i class="d1"></i>Natal 21–24/12</span><span class="rd"><i class="d2"></i>Ano Novo 28–31/12</span></p>
+    </div>
+    <div class="rs">
+      <div class="ri"><small>Pessoas na escala</small><b id="k1">—</b></div>
+      <div class="ri"><small>Com dias marcados</small><b id="k1s">—</b><em id="k1p">&nbsp;</em></div>
+      <div class="ri"><small id="k2l">Semana do Natal <span>21–24/12</span></small><b id="k2">—</b><em>pessoas off</em></div>
+      <div class="ri"><small id="k3l">Semana do Ano Novo <span>28–31/12</span></small><b id="k3">—</b><em>pessoas off</em></div>
+      <div class="ri hl"><small>Pico de ausências no dia</small><b id="k4">—</b><em id="k4s">&nbsp;</em></div>
+    </div>
   </section>
 
   <div class="join" id="join" hidden><span><b>Você ainda não está na escala.</b> Escolha seu nome para marcar seus dias off e preencher seu plano de handoff.</span><span class="sp"></span><button class="hbtn pk" id="joinBtn">Sou eu na escala</button></div>
   <div class="join" id="pwWarn" hidden><span><b>Você está usando a senha padrão da equipe.</b> Se quiser, crie uma senha só sua para que ninguém mais altere o seu recesso.</span><span class="sp"></span><button class="hbtn dk" id="pwLater">Agora não</button><button class="hbtn pk" id="pwNow">Trocar senha</button></div>
   <div class="hint">
-    <span class="st"><span class="n">1</span><span><b>Clique e arraste</b> nos quadradinhos do calendário para marcar dias</span></span>
-    <span class="st"><span class="n">2</span><span><b>Arraste as barras</b> (ou as bordas) para ajustar datas, ou clique nela para editar</span></span>
-    <span class="who" id="who"></span>
-    <button class="obtn" id="loginInline" hidden>Entrar com e-mail @digi.ag</button>
-    <span class="status" id="st"><i></i><span>Conectando à escala compartilhada…</span></span>
+    <div class="tips" id="tips">
+      <span class="st"><span class="n">1</span><span><b>Clique e arraste</b> na sua linha para marcar</span></span>
+      <span class="st"><span class="n">2</span><span><b>Arraste a barra</b> para ajustar · <b>clique</b> para ver detalhes</span></span>
+    </div>
+    <div class="hr">
+      <span class="who" id="who"></span>
+      <button class="obtn pk" id="loginInline" hidden>Entrar com e-mail @digi.ag</button>
+      <span class="status" id="st"><i></i><span>Conectando à escala compartilhada…</span></span>
+    </div>
   </div>
 
   <section class="panel">
@@ -619,7 +662,11 @@ function render(){
   $("hAdd").style.display = canAdd ? "" : "none";
   $("hAdd").textContent = adm ? "+ Adicionar Pessoa" : "+ Entrar na escala";
   $("join").hidden = !(mode === "db" && canSelf && !joined());
-  const wt = whoText(); $("who").innerHTML = wt ? esc(wt) : `Você: <b>${esc(me.email)}</b>${isAdmin ? ` · <a href="#admin" style="color:var(--pink);font-weight:700">admin</a>` : ""}${auth ? ` · <a href="#" id="chPw" style="color:var(--pink)">trocar senha</a>` : ""}`;
+  const wt = whoText();
+  const mineP = people.find(x => x.own && x.id === me.id);
+  $("who").innerHTML = wt ? `<span class="msg">${esc(wt)}</span>`
+    : `<span class="chip" title="${esc(me.email)}"><i style="${mineP ? "background:" + mineP.color : ""}">${esc(initials(mineP ? mineP.name : (me.email || "?").split("@")[0]))}</i>${esc(me.email)}</span>${isAdmin ? `<a class="adm" href="#admin">ADMIN</a>` : ""}${auth ? `<a href="#" class="lk" id="chPw">trocar senha</a>` : ""}`;
+  $("tips").style.display = (mode === "local" || (mode === "db" && canSelf)) ? "" : "none";
   const ch = $("chPw"); if (ch) ch.onclick = e => { e.preventDefault(); openChangePw(false); };
   $("hLogin").hidden = !auth; $("hLogin").textContent = me.id ? "Sair" : "Entrar";
   $("loginInline").hidden = !(auth && !me.id);
@@ -636,13 +683,13 @@ function render(){
 function syncTopBar(){
   const sc = $("sc"), top = $("sctop");
   $("sctopIn").style.width = sc.scrollWidth + "px";
-  top.classList.toggle("off", sc.scrollWidth <= sc.clientWidth + 1);
   if (top.scrollLeft !== sc.scrollLeft) top.scrollLeft = sc.scrollLeft;
 }
 function renderKpis(s, e, counts, max){
   const marked = people.filter(p => p.periods.length).length;
   $("k1").textContent = people.length;
-  $("k1s").textContent = `${marked} com dias marcados`;
+  $("k1s").textContent = marked;
+  $("k1p").textContent = people.length ? `${Math.round(marked / people.length * 100)}% da equipe` : "";
   const sd = dt(s), y = sd.getUTCMonth() === 11 ? sd.getUTCFullYear() : sd.getUTCFullYear() - 1;
   const D = (m,d) => Math.round(Date.UTC(y,m,d)/DAY);
   $("k2").textContent = overlapCount(D(11,21), D(11,24));
@@ -650,9 +697,10 @@ function renderKpis(s, e, counts, max){
   if (max > 0){
     let i = counts.indexOf(max), j = i;
     while (j+1 < counts.length && counts[j+1] === max) j++;
-    $("k4").textContent = `${max} off`;
+    $("k4").textContent = max;
     $("k4s").textContent = i === j ? `em ${br(s+i)}` : `em ${br(s+i)} a ${br(s+j)}`;
   } else { $("k4").textContent = "—"; $("k4s").textContent = "ninguém off no período"; }
+  $("ryr").textContent = y + "/" + (y + 1);
 }
 function renderAreas(){
   const sel = $("area"), areas = [...new Set(people.map(p => p.area).filter(Boolean))].sort((a,b) => a.localeCompare(b));
@@ -795,9 +843,19 @@ function openPeriod(pid, idx){
   const p = people.find(x => x.id === pid); if (!p) return;
   const per = p.periods[idx]; if (!per) return;
   const ro = !canEditRow(p), dis = ro ? "disabled" : "";
+  /* contagem: quanto falta para começar, ou para acabar (recesso em andamento) */
+  const a = toN(per.s), z = toN(per.e), dd = n => n === 1 ? "1 dia" : n + " dias";
+  let cd, cls = "";
+  if (todayN < a){ const n = a - todayN; cd = n === 1 ? "Começa <b>amanhã</b>" : `Começa em <b>${dd(n)}</b>`; }
+  else if (todayN <= z){ const n = z - todayN; cls = " on"; cd = n === 0 ? "Em recesso · <b>hoje é o último dia</b>" : `Em recesso · acaba em <b>${dd(n)}</b>`; }
+  else { const n = todayN - z; cls = " past"; cd = `Recesso encerrado há ${dd(n)}`; }
+  function backDay(n){ do { n++; } while (dayKind(n) === "we" || dayKind(n) === "hol"); return n; }   // próximo dia útil
+  const hasPlan = !!(bridge.hasPlan && bridge.hasPlan(p.id));
+  const planHash = "plano-" + String(p.id).replace(/[^A-Za-z0-9]/g, c => "-" + c.charCodeAt(0).toString(16) + "-");
   showModal(`
     <h3>${esc(p.name)} - off</h3>
-    <p class="s">${p.area ? esc(p.area) + " · " : ""}${toN(per.e)-toN(per.s)+1} dia(s) marcados.</p>
+    <p class="s">${p.area ? esc(p.area) + " · " : ""}${toN(per.e)-toN(per.s)+1} dia(s) marcados · volta em ${br(backDay(z))}</p>
+    <div class="cdw${cls}"><span>${cd}</span><button class="mb gh" id="f-plan">${hasPlan ? "Ver handoff" : "Ver handoff (ainda vazio)"}</button></div>
     <div class="two">
       <div><label for="f-s">Começo do recesso</label><input type="date" id="f-s" value="${per.s}" ${dis}></div>
       <div><label for="f-e">Fim do recesso</label><input type="date" id="f-e" value="${per.e}" ${dis}></div>
@@ -810,6 +868,7 @@ function openPeriod(pid, idx){
       ${ro ? "" : `<button class="mb pk" id="f-ok">Salvar</button>`}
     </div>`);
   $("f-cancel").onclick = closeModal;
+  $("f-plan").onclick = () => { closeModal(); location.hash = planHash; };
   if (ro) return;
   $("f-ok").onclick = () => {
     const s = $("f-s").value, e = $("f-e").value;
@@ -861,7 +920,7 @@ $("hPrint").onclick = async () => {
     const css = document.querySelector("style").textContent;
     const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Escala de Recessos · digi</title><style>${css}
       .scroller{max-height:none;overflow:visible}.h,.nm,.corner,.ctl{position:static!important}.top .acts,.hint,.tools,.nbtn,.plus,.kb,.join,.sctop,.tabs{display:none!important}</style></head>
-      <body>${document.querySelector("header").outerHTML}<main class="container">${document.querySelector(".kpis").outerHTML}<section class="panel"><div class="scroller">${bd.outerHTML}</div>${document.querySelector(".legend").outerHTML}</section>
+      <body>${document.querySelector("header").outerHTML}<main class="container">${document.querySelector(".resumo").outerHTML}<section class="panel"><div class="scroller">${bd.outerHTML}</div>${document.querySelector(".legend").outerHTML}</section>
       <div class="foot">Gerado em ${esc(new Date().toLocaleString("pt-BR"))} · Abra este arquivo no navegador e use Imprimir → Salvar como PDF</div></main>
       <script>window.addEventListener("load",function(){setTimeout(function(){window.print()},400)})<\/script></body></html>`;
     try{ await downloads.save({filename:`escala-recesso-${range.start}.html`, data:html}); toast("Abra o arquivo baixado para imprimir ou salvar em PDF"); return; }catch(e){}
